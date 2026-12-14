@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>提示词优化</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg-primary: var(--color-background-primary, #ffffff);
+      --bg-secondary: var(--color-background-secondary, #f7f8fa);
+      --bg-tertiary: var(--color-background-tertiary, #eef0f4);
+      --text-primary: var(--color-text-primary, #171717);
+      --text-secondary: var(--color-text-secondary, #525866);
+      --text-tertiary: var(--color-text-tertiary, #868c98);
+      --border-primary: var(--color-border-primary, #e4e7ec);
+      --border-secondary: var(--color-border-secondary, #eff1f5);
+      --accent-bg: var(--color-background-info, #2563eb);
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --accent-text: var(--color-text-info, #2563eb);
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --success-text: #059669;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --warn-text: #b45309;
+      --danger-text: var(--color-text-danger, #dc2626);
+      --ring-color: var(--color-ring-primary, rgba(37, 99, 235, 0.25));
+      --font-sans-family: var(--font-sans, "Microsoft YaHei UI", system-ui, -apple-system, sans-serif);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-sans-family);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 14px 16px 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-secondary);
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-lang {
+      appearance: none;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .btn-lang:hover:not(:disabled) {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .btn-lang:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .model-select {
+      appearance: auto;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .model-select:focus {
+      outline: none;
+      border-color: var(--accent-text);
+      box-shadow: 0 0 0 2px var(--ring-color);
+    }
+
+    .mode-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mode-chip {
+      appearance: none;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mode-chip:hover:not(:disabled) {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .mode-chip.is-custom {
+      border-style: dashed;
+    }
+
+    .mode-chip.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent-text);
+      border-style: solid;
+      color: var(--accent-text);
+    }
+
+    .mode-tag {
+      font-size: 10px;
+      opacity: 0.78;
+    }
+
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hint-text {
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+    }
+
+    textarea,
+    .clarify-extra-input {
+      width: 100%;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 10px 11px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    textarea {
+      resize: vertical;
+    }
+
+    .clarify-extra-input {
+      padding: 7px 10px;
+      font-size: 12.5px;
+    }
+
+    textarea:focus,
+    .clarify-extra-input:focus {
+      outline: none;
+      border-color: var(--accent-text);
+      box-shadow: 0 0 0 2px var(--ring-color);
+    }
+
+    #draftInput {
+      min-height: 84px;
+    }
+
+    #optimizedOutput {
+      min-height: 190px;
+      white-space: pre-wrap;
+    }
+
+    .actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .clarify-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-primary);
+    }
+
+    .clarify-toggle:hover {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .clarify-toggle.is-checked {
+      background: var(--accent-soft);
+      border-color: var(--accent-text);
+      color: var(--accent-text);
+    }
+
+    .clarify-toggle input {
+      margin: 0;
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-tertiary);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+    }
+
+    .btn-send {
+      background: #059669;
+      border-color: #059669;
+      color: #ffffff;
+    }
+
+    .btn-send:hover:not(:disabled) {
+      background: #047857;
+      border-color: #047857;
+    }
+
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .btn-toggle {
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+
+    .btn-toggle.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent-text);
+      color: var(--accent-text);
+    }
+
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .meta-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+    }
+
+    .pill-ok {
+      background: var(--success-soft);
+      color: var(--success-text);
+    }
+
+    .pill-warn {
+      background: var(--warn-soft);
+      color: var(--warn-text);
+    }
+
+    .loading-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .loading-bar.is-active {
+      display: flex;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* 一句话反问澄清面板与 4 句话需求输入区 */
+    .clarify-section[hidden],
+    #singleDraftCard[hidden],
+    #fourSentenceCard[hidden],
+    #diffContainer[hidden],
+    #optimizedOutput[hidden] {
+      display: none;
+    }
+
+    .four-sentence-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fs-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .fs-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .fs-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .fs-textarea {
+      min-height: 54px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .fs-helper {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      line-height: 1.4;
+    }
+
+    .fs-pitfall-toggle {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-primary);
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.45;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .fs-pitfall-toggle:hover {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .fs-pitfall-toggle.is-checked {
+      background: var(--accent-soft);
+      border-color: var(--accent-text);
+      color: var(--accent-text);
+    }
+
+    .fs-pitfall-toggle input {
+      margin: 2px 0 0;
+      accent-color: #2563eb;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .fs-pitfall-text {
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .clarify-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--accent-text);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .clarify-header {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .clarify-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
+    .clarify-desc {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .clarify-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .clarify-question {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-primary);
+    }
+
+    .clarify-q-title {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      flex-wrap: wrap;
+    }
+
+    .clarify-q-index {
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .clarify-badge {
+      margin-left: auto;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 500;
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+    }
+
+    .clarify-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .clarify-opt {
+      appearance: none;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .clarify-opt:hover:not(:disabled) {
+      background: var(--bg-tertiary);
+      border-color: var(--accent-text);
+    }
+
+    .clarify-opt.is-selected {
+      background: var(--accent-soft);
+      border-color: var(--accent-text);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .clarify-opt:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Diff 对比视图 */
+    .diff-view {
+      border: 1px solid var(--border-primary);
+      border-radius: 8px;
+      background: var(--bg-primary);
+      overflow: hidden;
+    }
+
+    .diff-summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border-primary);
+      color: var(--text-secondary);
+    }
+
+    .diff-baseline {
+      margin-right: auto;
+      font-weight: 500;
+    }
+
+    .diff-stat-add {
+      color: var(--success-text);
+      font-weight: 600;
+    }
+
+    .diff-stat-del {
+      color: var(--danger-text);
+      font-weight: 600;
+    }
+
+    .diff-body {
+      padding: 10px 11px;
+      min-height: 160px;
+      max-height: 360px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .diff-empty {
+      color: var(--text-tertiary);
+      font-size: 12.5px;
+    }
+
+    .diff-add {
+      background: var(--success-soft);
+      color: var(--success-text);
+      text-decoration: none;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+
+    .diff-del {
+      background: var(--danger-soft);
+      color: var(--danger-text);
+      text-decoration: line-through;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+
+    .history-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      border: 1px solid var(--border-primary);
+      background: var(--bg-secondary);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .history-item:hover {
+      background: var(--bg-tertiary);
+      border-color: var(--accent-text);
+    }
+
+    .history-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+    }
+
+    .history-draft {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-preview {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 50;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--text-primary);
+      color: var(--bg-primary);
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+    }
+
+    .toast.is-error {
+      background: var(--danger-text);
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="title-wrap">
+        <h1 id="appTitle">提示词优化</h1>
+        <span id="appBadge" class="pill">零 Key · 原生驱动</span>
+      </div>
+      <div class="topbar-controls">
+        <button id="btnLangToggle" class="btn-lang" type="button" title="Switch interface to English">EN</button>
+        <select id="modelSelect" class="model-select" title="选择用于改写提示词的 Antigravity 模型"></select>
+      </div>
+    </header>
+
+    <div class="mode-bar">
+      <div id="modeRow" class="mode-row"></div>
+      <button id="btnRefreshModes" class="btn btn-ghost" type="button" title="重新加载数据目录 modes/*.md 自定义模板">↻ 刷新模板</button>
+    </div>
+
+    <section id="singleDraftCard" class="card">
+      <div class="card-header">
+        <span id="singleCardTitle" class="card-title">1. 输入原始想法 / 口语草稿</span>
+        <span id="singleShortcutHint" class="hint-text">快捷键 Ctrl+Enter 直接执行</span>
+      </div>
+      <textarea id="draftInput" placeholder="例如：帮我查一下为什么网页弹窗按 ESC 关不掉，或者写一个整理周报的提示词…"></textarea>
+      <div class="actions-row">
+        <div class="btn-group">
+          <button id="btnOptimize" class="btn btn-primary" type="button">✨ 优化提示词</button>
+          <label id="clarifyToggleLabel" class="clarify-toggle" title="需求较模糊时，先让模型问 2~3 个选择题再生成最终 Prompt">
+            <input id="chkClarify" type="checkbox" />
+            <span id="clarifyToggleText">先反问澄清</span>
+          </label>
+          <button id="btnClearDraft" class="btn btn-ghost" type="button">清空草稿</button>
+        </div>
+        <span id="draftCount" class="hint-text">0 字</span>
+      </div>
+    </section>
+
+    <section id="fourSentenceCard" class="card" hidden></section>
+
+    <div id="loadingBar" class="loading-bar" aria-live="polite">
+      <span class="spinner"></span>
+      <span id="loadingText">正在调用 Antigravity 优化提示词…</span>
+    </div>
+
+    <section id="clarifySection" class="clarify-section" hidden></section>
+
+    <section class="card">
+      <div class="card-header">
+        <span id="outputCardTitle" class="card-title">2. 优化后提示词（可查看与直接微调）</span>
+        <div class="meta-bar">
+          <div id="metaPills" class="meta-pills"></div>
+          <button id="btnToggleDiff" class="btn btn-toggle" type="button" title="切换查看优化前后的增删改动高亮">对比改动</button>
+        </div>
+      </div>
+      <textarea id="optimizedOutput" placeholder="点击「✨ 优化提示词」后，这里会完整展示改写后的成品 Prompt，你可以直接查看、修改，再发送到当前对话或复制。"></textarea>
+      <div id="diffContainer" hidden></div>
+      <div class="actions-row">
+        <div class="btn-group">
+          <button id="btnSend" class="btn btn-send" type="button">🚀 发送到当前对话</button>
+          <button id="btnCopy" class="btn" type="button">📋 复制提示词</button>
+          <button id="btnRefine" class="btn" type="button">🔄 再打磨一版</button>
+        </div>
+        <span id="sendHint" class="hint-text"></span>
+      </div>
+    </section>
+
+    <section class="history-section">
+      <div class="card-header">
+        <span id="historyTitle" class="card-title">最近优化记录</span>
+        <button id="btnClearHistory" class="btn btn-ghost" type="button">清空记录</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module">/*__INLINE_APP_BUNDLE__*/</script>
+</body>
+</html>

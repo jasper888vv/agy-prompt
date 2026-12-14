@@ -1,0 +1,12 @@
+{
+  "name": "prompt-optimizer-app",
+  "displayName": "Prompt Optimizer",
+  "version": "1.3.0",
+  "description": "Antigravity 原生侧边栏提示词优化器（MCP App）：支持中/英一键切换，零 API Key 复用宿主模型，把大白话改写为零占位符成品 Prompt，内置「4 句话需求」结构化生成器与懒人防翻车开关，支持 Diff 改动对比、本地 modes/*.md 自定义模板、一句话反问澄清与一键直发当前对话。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开提示词优化侧边栏面板",
+    "用提示词优化器把这段需求改写成高质量指令",
+    "在右侧打开提示词优化器，我想预览改写结果再发送"
+  ]
+}

@@ -1,0 +1,13 @@
+# 注意：dist/app.html 与 dist/server.mjs 有意保留在仓库中，
+# 方便 Antigravity 用户克隆后免 npm install 开箱即用（不要忽略 dist/）。
+
+node_modules/
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+*.tmp-*
+.env
+.env.*
+.vscode/
+.idea/
