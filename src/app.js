@@ -28,7 +28,7 @@ import {
   t,
 } from "./ui/i18n.js";
 
-const app = new App({ name: "Prompt Optimizer", version: "1.3.0" }, {});
+const app = new App({ name: "Prompt Optimizer", version: "1.4.0" }, {});
 
 function cloneFourSentenceRaw(raw) {
   const base = createEmptyFourSentenceState();
@@ -49,7 +49,20 @@ function hasPlaceholderPattern(text) {
 }
 
 const state = {
+  transport: "mcp", // "mcp" | "web"
   lang: "zh",
+  providers: [
+    {
+      id: "agy",
+      label: "Antigravity (agy)",
+      shortLabel: "agy",
+      available: true,
+      models: [
+        { id: "gemini-4-hydrogen-high", label: "Gemini 4 Hydrogen (High)", hint: "均衡高质 · 推荐" },
+      ],
+    },
+  ],
+  provider: "agy",
   models: [
     { id: "gemini-4-hydrogen-high", label: "Gemini 4 Hydrogen (High)", hint: "均衡高质 · 推荐" },
   ],
@@ -83,6 +96,7 @@ const els = {
   appTitle: document.getElementById("appTitle"),
   appBadge: document.getElementById("appBadge"),
   btnLangToggle: document.getElementById("btnLangToggle"),
+  providerSelect: document.getElementById("providerSelect"),
   modelSelect: document.getElementById("modelSelect"),
   modeRow: document.getElementById("modeRow"),
   btnRefreshModes: document.getElementById("btnRefreshModes"),
@@ -162,13 +176,43 @@ function syncFourSentenceLivePreview({ forceOutput = true } = {}) {
   }
 }
 
+async function callTool(name, args = {}) {
+  if (state.transport === "web") {
+    const res = await fetch("/api/tool", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, arguments: args }),
+    });
+    const data = await res.json();
+    if (!res.ok && !data?.content) {
+      throw new Error(data?.error || `HTTP ${res.status}`);
+    }
+    return data;
+  }
+  return app.callServerTool({ name, arguments: args });
+}
+
+function getCurrentProviderObj() {
+  return state.providers.find((p) => p.id === state.provider) || state.providers[0];
+}
+
 function applyServerState(sc) {
   if (!sc || typeof sc !== "object") return;
   if (sc.lang === "zh" || sc.lang === "en") state.lang = normalizeLang(sc.lang);
-  if (Array.isArray(sc.models) && sc.models.length) state.models = sc.models;
+  if (Array.isArray(sc.providers) && sc.providers.length) state.providers = sc.providers;
+  if (typeof sc.provider === "string") state.provider = sc.provider;
+  const prov = getCurrentProviderObj();
+  if (prov && Array.isArray(prov.models) && prov.models.length) {
+    state.models = prov.models;
+  } else if (Array.isArray(sc.models) && sc.models.length) {
+    state.models = sc.models;
+  }
   if (Array.isArray(sc.modes) && sc.modes.length) state.modes = sc.modes;
   if (typeof sc.modesDir === "string") state.modesDir = sc.modesDir;
   if (typeof sc.model === "string") state.model = sc.model;
+  if (!state.models.some((m) => m.id === state.model) && state.models.length) {
+    state.model = state.models[0].id;
+  }
   if (typeof sc.mode === "string") state.mode = sc.mode;
   if (typeof sc.draft === "string") state.draft = sc.draft;
   if (sc.fourSentence && typeof sc.fourSentence === "object") {
@@ -205,6 +249,7 @@ function renderStaticChrome() {
   els.btnLangToggle.textContent = t(lang, "langToggleLabel");
   els.btnLangToggle.title = t(lang, "langToggleTitle");
   els.btnLangToggle.disabled = state.busy;
+  els.providerSelect.title = t(lang, "providerSelectTitle");
   els.modelSelect.title = t(lang, "modelSelectTitle");
 
   els.btnRefreshModes.textContent = t(lang, "refreshModes");
@@ -230,6 +275,18 @@ function renderStaticChrome() {
 
   els.historyTitle.textContent = t(lang, "historyTitle");
   els.btnClearHistory.textContent = t(lang, "btnClearHistory");
+}
+
+function renderProviders() {
+  const unavailableTag = t(state.lang, "providerUnavailableTag");
+  els.providerSelect.innerHTML = state.providers
+    .map((p) => {
+      const selected = p.id === state.provider ? "selected" : "";
+      const suffix = p.available === false ? ` (${unavailableTag})` : "";
+      return `<option value="${escapeHtml(p.id)}" ${selected}>${escapeHtml(p.label + suffix)}</option>`;
+    })
+    .join("");
+  els.providerSelect.disabled = state.busy;
 }
 
 function renderModels() {
@@ -392,7 +449,8 @@ function renderOutputArea() {
   els.btnSend.disabled = state.busy || !hasOptimized || !state.canSendMessage;
 
   if (!state.canSendMessage) {
-    els.sendHint.textContent = t(lang, "sendHintGlobal");
+    els.sendHint.textContent =
+      state.transport === "web" ? t(lang, "sendHintWeb") : t(lang, "sendHintGlobal");
   } else if (state.showDiff) {
     els.sendHint.textContent = t(lang, "sendHintDiff");
   } else {
@@ -438,8 +496,11 @@ function renderHistory() {
   els.btnClearHistory.disabled = state.busy;
   els.historyList.innerHTML = state.history
     .map((h, idx) => {
-      const modelObj = state.models.find((m) => m.id === h.model);
+      const provObj = state.providers.find((p) => p.id === h.provider);
+      const allProvModels = provObj?.models || state.models;
+      const modelObj = allProvModels.find((m) => m.id === h.model);
       const modelLabel = modelObj ? modelObj.label : h.model;
+      const provPrefix = h.provider ? `[${h.provider}] ` : "";
       const modeObj = state.modes.find((m) => m.id === h.mode);
       const localizedModeLabel = modeObj
         ? getModeDisplay(modeObj, lang).label
@@ -449,7 +510,7 @@ function renderHistory() {
       return `
         <div class="history-item" data-history-idx="${idx}">
           <div class="history-top">
-            <span>${escapeHtml(modelLabel)}${escapeHtml(modeTag)}${escapeHtml(clarifyTag)} · ${escapeHtml(h.durationSeconds ?? "-")}s</span>
+            <span>${escapeHtml(provPrefix)}${escapeHtml(modelLabel)}${escapeHtml(modeTag)}${escapeHtml(clarifyTag)} · ${escapeHtml(h.durationSeconds ?? "-")}s</span>
             <span>${escapeHtml(formatTime(h.createdAt))}</span>
           </div>
           <div class="history-draft">${escapeHtml(h.draft)}</div>
@@ -463,6 +524,7 @@ function renderHistory() {
 function render({ preserveFourSentenceFocus = false } = {}) {
   const lang = state.lang;
   renderStaticChrome();
+  renderProviders();
   renderModels();
   renderModes();
   renderFourSentenceCard({ preserveFocus: preserveFourSentenceFocus });
@@ -502,19 +564,15 @@ function render({ preserveFourSentenceFocus = false } = {}) {
 function scheduleSave() {
   clearTimeout(state.saveTimer);
   state.saveTimer = setTimeout(() => {
-    app
-      .callServerTool({
-        name: "app_save_draft",
-        arguments: {
-          lang: state.lang,
-          draft: state.draft,
-          optimized: state.optimized,
-          model: state.model,
-          mode: state.mode,
-          fourSentence: cloneFourSentenceRaw(state.fourSentence),
-        },
-      })
-      .catch(() => {});
+    callTool("app_save_draft", {
+      lang: state.lang,
+      provider: state.provider,
+      draft: state.draft,
+      optimized: state.optimized,
+      model: state.model,
+      mode: state.mode,
+      fourSentence: cloneFourSentenceRaw(state.fourSentence),
+    }).catch(() => {});
   }, 350);
 }
 
@@ -528,13 +586,11 @@ async function requestClarify() {
   state.busyKind = "clarify";
   render();
   try {
-    const res = await app.callServerTool({
-      name: "app_clarify_prompt",
-      arguments: {
-        draft,
-        model: state.model,
-        mode: state.mode,
-      },
+    const res = await callTool("app_clarify_prompt", {
+      draft,
+      provider: state.provider,
+      model: state.model,
+      mode: state.mode,
     });
     if (res?.isError) {
       showToast(res.content?.[0]?.text || t(state.lang, "toastClarifyFailed"), true);
@@ -581,6 +637,7 @@ async function optimizePrompt({
   try {
     const toolArgs = {
       draft: draft || refineBase,
+      provider: state.provider,
       model: state.model,
       mode: state.mode,
     };
@@ -592,10 +649,7 @@ async function optimizePrompt({
       toolArgs.clarifyExtraNote = clarifyExtraNote.trim();
     }
 
-    const res = await app.callServerTool({
-      name: "app_optimize_prompt",
-      arguments: toolArgs,
-    });
+    const res = await callTool("app_optimize_prompt", toolArgs);
     if (res?.isError) {
       const msg = res.content?.[0]?.text || t(state.lang, "toastOptimizeFailed");
       showToast(msg, true);
@@ -634,7 +688,7 @@ function optimizeFromFourSentence() {
 async function reloadCustomModes() {
   if (state.busy) return;
   try {
-    const res = await app.callServerTool({ name: "app_reload_modes", arguments: {} });
+    const res = await callTool("app_reload_modes", {});
     if (res?.structuredContent) {
       applyServerState(res.structuredContent);
       const customCount = state.modes.filter((m) => m.source === "custom").length;
@@ -694,6 +748,19 @@ els.btnLangToggle.addEventListener("click", () => {
   scheduleSave();
   render();
   showToast(t(state.lang, "toastLangSwitched"));
+});
+
+els.providerSelect.addEventListener("change", (e) => {
+  state.provider = e.target.value;
+  const prov = getCurrentProviderObj();
+  if (prov && Array.isArray(prov.models) && prov.models.length) {
+    state.models = prov.models;
+    if (!state.models.some((m) => m.id === state.model)) {
+      state.model = state.models[0].id;
+    }
+  }
+  scheduleSave();
+  render({ preserveFourSentenceFocus: true });
 });
 
 els.modelSelect.addEventListener("change", (e) => {
@@ -934,7 +1001,7 @@ els.btnClearDraft.addEventListener("click", () => {
 
 els.btnClearHistory.addEventListener("click", async () => {
   try {
-    const res = await app.callServerTool({ name: "app_clear_history", arguments: {} });
+    const res = await callTool("app_clear_history", {});
     if (res?.structuredContent) applyServerState(res.structuredContent);
     showToast(t(state.lang, "toastHistoryCleared"));
     render();
@@ -996,19 +1063,42 @@ app.onhostcontextchanged = (ctx) => {
 
 async function boot() {
   render();
-  await app.connect();
-  const ctx = app.getHostContext();
-  if (ctx?.theme) applyDocumentTheme(ctx.theme);
-  if (ctx?.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+  const isEmbeddedFrame = window.parent && window.parent !== window;
 
-  const caps = app.getHostCapabilities();
-  state.canSendMessage = Boolean(caps?.message);
-
-  if (!state.history.length && !state.draft && !state.optimized) {
-    const res = await app.callServerTool({ name: "app_get_state", arguments: {} });
+  if (!isEmbeddedFrame) {
+    state.transport = "web";
+    state.canSendMessage = false;
+    const res = await callTool("app_get_state", {});
     if (res?.structuredContent) applyServerState(res.structuredContent);
+    render();
+    return;
   }
-  render();
+
+  try {
+    await Promise.race([
+      app.connect(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("mcp connect timeout")), 4000)),
+    ]);
+    state.transport = "mcp";
+    const ctx = app.getHostContext();
+    if (ctx?.theme) applyDocumentTheme(ctx.theme);
+    if (ctx?.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+
+    const caps = app.getHostCapabilities();
+    state.canSendMessage = Boolean(caps?.message);
+
+    if (!state.history.length && !state.draft && !state.optimized) {
+      const res = await callTool("app_get_state", {});
+      if (res?.structuredContent) applyServerState(res.structuredContent);
+    }
+    render();
+  } catch {
+    state.transport = "web";
+    state.canSendMessage = false;
+    const res = await callTool("app_get_state", {});
+    if (res?.structuredContent) applyServerState(res.structuredContent);
+    render();
+  }
 }
 
 boot().catch((err) => {

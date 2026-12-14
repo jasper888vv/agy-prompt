@@ -1,9 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
@@ -22,25 +20,47 @@ import {
   buildClarifyInstruction,
   parseClarifyQuestions,
 } from "./lib/clarify.mjs";
+import {
+  detectProviderAvailability,
+  getDefaultProviderId,
+  invokeProviderModel,
+  resolveProviderAndModel,
+  serializeProviders,
+} from "./lib/providers.mjs";
+import { startLocalWebServer } from "./lib/web-host.mjs";
 
-const execFileAsync = promisify(execFile);
-
+const VERSION = "1.4.0";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
 const APP_URI = "ui://prompt-optimizer-app/app.html";
 
-function parseDataDirArg() {
-  for (const arg of process.argv.slice(2)) {
+function parseCliArgs(argv = process.argv.slice(2)) {
+  let dataDir = path.join(os.homedir(), ".gemini", "config", "plugin_data", "prompt-optimizer-app");
+  let webMode = false;
+  let port = Number(process.env.PORT || 4321);
+  let forcedProvider = null;
+
+  for (const arg of argv) {
     if (arg.startsWith("--data-dir=")) {
       const val = arg.slice("--data-dir=".length).trim();
-      if (val && !val.includes("${PLUGIN_DATA}")) return path.resolve(val);
+      if (val && !val.includes("${PLUGIN_DATA}")) dataDir = path.resolve(val);
+    } else if (arg === "--web") {
+      webMode = true;
+    } else if (arg.startsWith("--port=")) {
+      const n = Number(arg.slice("--port=".length).trim());
+      if (Number.isInteger(n) && n >= 0 && n <= 65535) port = n;
+    } else if (arg.startsWith("--provider=")) {
+      const p = arg.slice("--provider=".length).trim().toLowerCase();
+      if (p) forcedProvider = p;
     }
   }
-  return path.join(os.homedir(), ".gemini", "config", "plugin_data", "prompt-optimizer-app");
+
+  return { dataDir, webMode, port, forcedProvider };
 }
 
-const DATA_DIR = parseDataDirArg();
+const CLI = parseCliArgs();
+const DATA_DIR = CLI.dataDir;
 const STATE_FILE = path.join(DATA_DIR, "state.json");
 const WORK_DIR = path.join(os.tmpdir(), "agy-prompt-optimizer-work");
 
@@ -48,25 +68,6 @@ try {
   ensureModesDir(DATA_DIR);
 } catch {
   // 目录创建失败时不影响内置模式运行
-}
-
-const MODELS = [
-  { id: "gemini-4-hydrogen-high", label: "Gemini 4 Hydrogen (High)", hint: "均衡高质 · 推荐" },
-  { id: "gemini-4-hydrogen-medium", label: "Gemini 4 Hydrogen (Medium)", hint: "更快响应" },
-  { id: "gemini-4-hydrogen-low", label: "Gemini 4 Hydrogen (Low)", hint: "极速轻量" },
-  { id: "gemini-4-neon-high", label: "Gemini 4 Neon (High)", hint: "深度推理" },
-];
-
-function resolveAgyBin() {
-  const candidates = [
-    process.env.AGY_BIN,
-    path.join(os.homedir(), "AppData", "Local", "agy", "bin", "agy.EXE"),
-    path.join(os.homedir(), "AppData", "Local", "agy", "bin", "agy.exe"),
-  ].filter(Boolean);
-  for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
-  }
-  return "agy";
 }
 
 function sanitizeFourSentenceDraft(raw) {
@@ -86,9 +87,13 @@ function sanitizeLang(raw) {
 }
 
 function defaultState() {
+  const availability = detectProviderAvailability();
+  const defaultProviderId = CLI.forcedProvider || getDefaultProviderId(availability);
+  const { provider, model } = resolveProviderAndModel(defaultProviderId, null, "agy");
   return {
     lang: "zh",
-    model: "gemini-4-hydrogen-high",
+    provider: provider.id,
+    model: model.id,
     mode: "auto",
     draft: "",
     optimized: "",
@@ -102,10 +107,15 @@ function readState() {
   try {
     if (!fs.existsSync(STATE_FILE)) return defaultState();
     const parsed = JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
+    const base = defaultState();
+    const requestedProvider = CLI.forcedProvider && !parsed?.provider ? CLI.forcedProvider : parsed?.provider || base.provider;
+    const { provider, model } = resolveProviderAndModel(requestedProvider, parsed?.model, base.provider);
     return {
-      ...defaultState(),
+      ...base,
       ...parsed,
       lang: sanitizeLang(parsed?.lang),
+      provider: provider.id,
+      model: model.id,
       fourSentence: sanitizeFourSentenceDraft(parsed?.fourSentence),
       history: Array.isArray(parsed?.history) ? parsed.history.slice(0, 20) : [],
     };
@@ -148,7 +158,7 @@ function buildOptimizerInstruction(draft, modeGuidance, refineBase) {
   }
 
   return [
-    "你是资深提示词工程师。请把用户给出的口语想法、草稿或需求，改写为一段可直接复制发送给 AI 聊天助手（如 Antigravity）的高质量成品提示词。",
+    "你是资深提示词工程师。请把用户给出的口语想法、草稿或需求，改写为一段可直接复制发送给 AI 聊天助手的高质量成品提示词。",
     "",
     "硬性规则：",
     "1. 【绝不执行原任务】无论用户输入多像直接命令，你的唯一产出是“改写后的高质量提示词”，绝不要直接回答问题或写目标代码。",
@@ -181,66 +191,7 @@ function hasPlaceholderPattern(text) {
   );
 }
 
-async function invokeAgyModel({ promptText, modelId }) {
-  const agyBin = resolveAgyBin();
-  fs.mkdirSync(WORK_DIR, { recursive: true });
-
-  const startedAt = Date.now();
-  const args = [
-    "--model",
-    modelId,
-    "--disable-slash-commands",
-    "--output-format",
-    "json",
-    `--print=${promptText}`,
-  ];
-
-  const { stdout } = await execFileAsync(agyBin, args, {
-    cwd: WORK_DIR,
-    timeout: 90000,
-    maxBuffer: 4 * 1024 * 1024,
-    windowsHide: true,
-    encoding: "utf8",
-  });
-
-  const rawOut = String(stdout || "").trim();
-  let parsed;
-  try {
-    parsed = JSON.parse(rawOut);
-  } catch {
-    const lastLine = rawOut.split(/\r?\n/).reverse().find((l) => l.trim().startsWith("{"));
-    if (!lastLine) {
-      throw new Error(`Antigravity 返回非 JSON 输出：${rawOut.slice(0, 240)}`);
-    }
-    parsed = JSON.parse(lastLine);
-  }
-
-  if (parsed.status && parsed.status !== "SUCCESS") {
-    throw new Error(parsed.error || `Antigravity 返回异常状态：${parsed.status}`);
-  }
-
-  const convId = parsed.conversation_id;
-  if (convId) {
-    // 自动清理临时无头会话，避免污染用户侧边历史列表
-    execFileAsync(agyBin, ["conversations", "clean", "--yes", convId], {
-      cwd: WORK_DIR,
-      timeout: 15000,
-      windowsHide: true,
-    }).catch(() => {});
-  }
-
-  const wallSec = Number(((Date.now() - startedAt) / 1000).toFixed(1));
-  const modelSec = parsed.duration_seconds ? Number(Number(parsed.duration_seconds).toFixed(1)) : wallSec;
-
-  return {
-    response: String(parsed.response || ""),
-    durationSeconds: modelSec,
-    wallSeconds: wallSec,
-    usage: parsed.usage || null,
-  };
-}
-
-async function runAgyOptimize({ draft, modelId, modeObj, refineBase, clarifyAnswers, clarifyExtraNote }) {
+async function runOptimize({ draft, providerId, modelId, modeObj, refineBase, clarifyAnswers, clarifyExtraNote }) {
   const hasClarify =
     (Array.isArray(clarifyAnswers) && clarifyAnswers.length > 0) ||
     (typeof clarifyExtraNote === "string" && clarifyExtraNote.trim().length > 0);
@@ -249,7 +200,12 @@ async function runAgyOptimize({ draft, modelId, modeObj, refineBase, clarifyAnsw
     ? buildClarifiedOptimizeInstruction(draft, modeObj.guidance, clarifyAnswers, clarifyExtraNote)
     : buildOptimizerInstruction(draft, modeObj.guidance, refineBase);
 
-  const res = await invokeAgyModel({ promptText, modelId });
+  const res = await invokeProviderModel({
+    providerId,
+    modelId,
+    promptText,
+    workDir: WORK_DIR,
+  });
   const optimized = stripOuterCodeFence(res.response);
   if (!optimized) {
     throw new Error("模型未返回有效优化结果");
@@ -257,6 +213,8 @@ async function runAgyOptimize({ draft, modelId, modeObj, refineBase, clarifyAnsw
 
   return {
     optimized,
+    providerId: res.providerId,
+    modelId: res.modelId,
     durationSeconds: res.durationSeconds,
     wallSeconds: res.wallSeconds,
     placeholderClean: !hasPlaceholderPattern(optimized),
@@ -264,12 +222,19 @@ async function runAgyOptimize({ draft, modelId, modeObj, refineBase, clarifyAnsw
   };
 }
 
-async function runAgyClarify({ draft, modelId, modeObj }) {
+async function runClarify({ draft, providerId, modelId, modeObj }) {
   const promptText = buildClarifyInstruction(draft, modeObj.guidance);
-  const res = await invokeAgyModel({ promptText, modelId });
+  const res = await invokeProviderModel({
+    providerId,
+    modelId,
+    promptText,
+    workDir: WORK_DIR,
+  });
   const questions = parseClarifyQuestions(res.response);
   return {
     questions,
+    providerId: res.providerId,
+    modelId: res.modelId,
     durationSeconds: res.durationSeconds,
     wallSeconds: res.wallSeconds,
   };
@@ -288,10 +253,16 @@ function serializeModes(modes) {
 function buildPayload(st, extra = {}) {
   const allModes = loadAllModes(DATA_DIR);
   const validMode = allModes.some((m) => m.id === st.mode) ? st.mode : allModes[0].id;
+  const availability = detectProviderAvailability();
+  const providers = serializeProviders(availability);
+  const { provider, model } = resolveProviderAndModel(st.provider, st.model, getDefaultProviderId(availability));
   return {
     ...st,
+    provider: provider.id,
+    model: model.id,
     mode: validMode,
-    models: MODELS,
+    providers,
+    models: provider.models.map((m) => ({ id: m.id, label: m.label, hint: m.hint })),
     modes: serializeModes(allModes),
     modesDir: getModesDir(DATA_DIR),
     ...extra,
@@ -303,172 +274,7 @@ function readAppHtml() {
   return fs.readFileSync(htmlPath, "utf8");
 }
 
-const server = new Server(
-  { name: "prompt-optimizer-app", version: "1.3.0" },
-  { capabilities: { tools: {}, resources: {} } },
-);
-
-server.setRequestHandler(ListResourcesRequestSchema, async () => ({
-  resources: [
-    {
-      uri: APP_URI,
-      name: "提示词优化面板",
-      description: "Antigravity 原生模型驱动的侧边栏提示词优化面板",
-      mimeType: "text/html;profile=mcp-app",
-      _meta: { ui: { prefersBorder: false } },
-    },
-  ],
-}));
-
-server.setRequestHandler(ReadResourceRequestSchema, async (req) => {
-  if (req.params.uri !== APP_URI) {
-    throw new Error(`Unknown resource: ${req.params.uri}`);
-  }
-  return {
-    contents: [
-      {
-        uri: APP_URI,
-        mimeType: "text/html;profile=mcp-app",
-        text: readAppHtml(),
-        _meta: { ui: { prefersBorder: false } },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(ListToolsRequestSchema, async () => ({
-  tools: [
-    {
-      name: "open_prompt_optimizer",
-      title: "Prompt Optimizer",
-      description:
-        "打开侧边栏提示词优化器面板（Prompt Optimizer）。可在输入框起草大白话或使用 4 句话需求生成器，调用 Antigravity 原生模型实时改写为无占位符 Prompt，支持中/英界面切换、Diff 改动对比、本地自定义 Markdown 模板、先反问澄清与一键直发当前对话。",
-      inputSchema: {
-        type: "object",
-        properties: {
-          draft: {
-            type: "string",
-            description: "可选：预填入面板草稿框的原始想法或待优化提示词",
-          },
-          autoRun: {
-            type: "boolean",
-            description: "可选：预填 draft 后是否打开面板立即自动优化",
-          },
-        },
-        additionalProperties: false,
-      },
-      _meta: {
-        ui: { resourceUri: APP_URI },
-        "com.google.antigravity/ui": {
-          entrypoints: [
-            { type: "aux_pane", title: "Prompt Optimizer", hideFloatingComposer: false },
-            { type: "global", title: "Prompt Optimizer" },
-          ],
-        },
-      },
-    },
-    {
-      name: "app_get_state",
-      title: "读取优化器状态",
-      description: "读取草稿、上次优化结果、历史记录与自定义模式列表。",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      _meta: { ui: { visibility: ["app"] } },
-    },
-    {
-      name: "app_reload_modes",
-      title: "刷新自定义模式",
-      description: "重新扫描插件数据目录 modes/*.md 并返回最新模式列表。",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      _meta: { ui: { visibility: ["app"] } },
-    },
-    {
-      name: "app_save_draft",
-      title: "保存草稿与偏好",
-      description: "保存当前草稿文本、4 句话需求表单草稿、模型与场景偏好。",
-      inputSchema: {
-        type: "object",
-        properties: {
-          lang: { type: "string", enum: ["zh", "en"] },
-          draft: { type: "string" },
-          optimized: { type: "string" },
-          model: { type: "string" },
-          mode: { type: "string" },
-          fourSentence: {
-            type: "object",
-            properties: {
-              audiencePain: { type: "string" },
-              coreFlow: { type: "string" },
-              exclusions: { type: "string" },
-              acceptance: { type: "string" },
-              antiPitfall: { type: "boolean" },
-            },
-            additionalProperties: false,
-          },
-        },
-        additionalProperties: false,
-      },
-      _meta: { ui: { visibility: ["app"] } },
-    },
-    {
-      name: "app_clarify_prompt",
-      title: "生成反问澄清选择题",
-      description: "针对模糊草稿调用 Antigravity 生成 2~3 个可点选澄清问题。",
-      inputSchema: {
-        type: "object",
-        properties: {
-          draft: { type: "string" },
-          model: { type: "string" },
-          mode: { type: "string" },
-        },
-        required: ["draft"],
-        additionalProperties: false,
-      },
-      _meta: { ui: { visibility: ["app"] } },
-    },
-    {
-      name: "app_optimize_prompt",
-      title: "调用 Antigravity 优化提示词",
-      description: "使用选定的 Antigravity 模型改写提示词（支持直接优化、再打磨与澄清后生成）。",
-      inputSchema: {
-        type: "object",
-        properties: {
-          draft: { type: "string" },
-          model: { type: "string" },
-          mode: { type: "string" },
-          refineBase: { type: "string" },
-          clarifyAnswers: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                questionId: { type: "string" },
-                question: { type: "string" },
-                selectedIds: { type: "array", items: { type: "string" } },
-                selectedLabels: { type: "array", items: { type: "string" } },
-              },
-              additionalProperties: true,
-            },
-          },
-          clarifyExtraNote: { type: "string" },
-        },
-        required: ["draft"],
-        additionalProperties: false,
-      },
-      _meta: { ui: { visibility: ["app"] } },
-    },
-    {
-      name: "app_clear_history",
-      title: "清空历史记录",
-      description: "清空保存的提示词优化历史。",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      _meta: { ui: { visibility: ["app"] } },
-    },
-  ],
-}));
-
-server.setRequestHandler(CallToolRequestSchema, async (req) => {
-  const { name, arguments: args = {} } = req.params;
-
+async function dispatchTool(name, args = {}) {
   if (name === "open_prompt_optimizer") {
     const st = readState();
     if (typeof args.draft === "string" && args.draft.trim()) {
@@ -482,7 +288,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       content: [
         {
           type: "text",
-          text: "已打开「提示词优化」面板。支持大白话零占位符改写、Diff 对比、自定义 Markdown 模式与先反问澄清。",
+          text: "已打开「Prompt Optimizer」面板。支持多引擎（agy/wb/dsh）免 Key 改写、4 句话需求、Diff 对比、自定义 Markdown 模式与中英切换。",
         },
       ],
       structuredContent: payload,
@@ -518,7 +324,13 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     if (args.lang === "zh" || args.lang === "en") st.lang = args.lang;
     if (typeof args.draft === "string") st.draft = args.draft;
     if (typeof args.optimized === "string") st.optimized = args.optimized;
-    if (typeof args.model === "string" && MODELS.some((m) => m.id === args.model)) st.model = args.model;
+    const { provider, model } = resolveProviderAndModel(
+      typeof args.provider === "string" ? args.provider : st.provider,
+      typeof args.model === "string" ? args.model : st.model,
+      st.provider,
+    );
+    st.provider = provider.id;
+    st.model = model.id;
     if (typeof args.mode === "string" && allModes.some((m) => m.id === args.mode)) st.mode = args.mode;
     if (args.fourSentence && typeof args.fourSentence === "object") {
       st.fourSentence = sanitizeFourSentenceDraft(args.fourSentence);
@@ -540,13 +352,23 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     }
 
     const st = readState();
-    const modelId = MODELS.some((m) => m.id === args.model) ? args.model : st.model;
+    const { provider, model } = resolveProviderAndModel(
+      typeof args.provider === "string" ? args.provider : st.provider,
+      typeof args.model === "string" ? args.model : st.model,
+      st.provider,
+    );
     const modeObj = getModeById(DATA_DIR, typeof args.mode === "string" ? args.mode : st.mode);
 
     try {
-      const result = await runAgyClarify({ draft, modelId, modeObj });
+      const result = await runClarify({
+        draft,
+        providerId: provider.id,
+        modelId: model.id,
+        modeObj,
+      });
       st.draft = draft;
-      st.model = modelId;
+      st.provider = result.providerId;
+      st.model = result.modelId;
       st.mode = modeObj.id;
       writeState(st);
 
@@ -554,13 +376,14 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
         content: [
           {
             type: "text",
-            text: `已生成 ${result.questions.length} 个澄清问题（耗时 ${result.durationSeconds}s）`,
+            text: `已通过 ${result.providerId}/${result.modelId} 生成 ${result.questions.length} 个澄清问题（耗时 ${result.durationSeconds}s）`,
           },
         ],
         structuredContent: buildPayload(st, {
           clarifyQuestions: result.questions,
           clarifyMeta: {
-            model: modelId,
+            provider: result.providerId,
+            model: result.modelId,
             mode: modeObj.id,
             durationSeconds: result.durationSeconds,
             wallSeconds: result.wallSeconds,
@@ -589,13 +412,18 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     }
 
     const st = readState();
-    const modelId = MODELS.some((m) => m.id === args.model) ? args.model : st.model;
+    const { provider, model } = resolveProviderAndModel(
+      typeof args.provider === "string" ? args.provider : st.provider,
+      typeof args.model === "string" ? args.model : st.model,
+      st.provider,
+    );
     const modeObj = getModeById(DATA_DIR, typeof args.mode === "string" ? args.mode : st.mode);
 
     try {
-      const result = await runAgyOptimize({
+      const result = await runOptimize({
         draft,
-        modelId,
+        providerId: provider.id,
+        modelId: model.id,
         modeObj,
         refineBase,
         clarifyAnswers,
@@ -615,7 +443,8 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
         optimized: result.optimized,
         diffBase,
         diffBaseLabel,
-        model: modelId,
+        provider: result.providerId,
+        model: result.modelId,
         mode: modeObj.id,
         modeLabel: modeObj.label,
         durationSeconds: result.durationSeconds,
@@ -625,12 +454,14 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
 
       const nextState = {
         ...st,
-        model: modelId,
+        provider: result.providerId,
+        model: result.modelId,
         mode: modeObj.id,
         draft: isFourSentence ? st.draft : effectiveDraft,
         optimized: result.optimized,
         lastMeta: {
-          model: modelId,
+          provider: result.providerId,
+          model: result.modelId,
           mode: modeObj.id,
           modeLabel: modeObj.label,
           durationSeconds: result.durationSeconds,
@@ -646,7 +477,12 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       writeState(nextState);
 
       return {
-        content: [{ type: "text", text: `已使用 ${modelId} 完成提示词优化（耗时 ${result.durationSeconds}s）` }],
+        content: [
+          {
+            type: "text",
+            text: `已使用 ${result.providerId}/${result.modelId} 完成提示词优化（耗时 ${result.durationSeconds}s）`,
+          },
+        ],
         structuredContent: buildPayload(nextState),
       };
     } catch (err) {
@@ -671,9 +507,195 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     isError: true,
     content: [{ type: "text", text: `未知工具：${name}` }],
   };
-});
+}
+
+function createMcpServer() {
+  const server = new Server(
+    { name: "prompt-optimizer-app", version: VERSION },
+    { capabilities: { tools: {}, resources: {} } },
+  );
+
+  server.setRequestHandler(ListResourcesRequestSchema, async () => ({
+    resources: [
+      {
+        uri: APP_URI,
+        name: "Prompt Optimizer Panel",
+        description: "Multi-CLI (agy / wb / dsh) sidebar prompt optimizer panel",
+        mimeType: "text/html;profile=mcp-app",
+        _meta: { ui: { prefersBorder: false } },
+      },
+    ],
+  }));
+
+  server.setRequestHandler(ReadResourceRequestSchema, async (req) => {
+    if (req.params.uri !== APP_URI) {
+      throw new Error(`Unknown resource: ${req.params.uri}`);
+    }
+    return {
+      contents: [
+        {
+          uri: APP_URI,
+          mimeType: "text/html;profile=mcp-app",
+          text: readAppHtml(),
+          _meta: { ui: { prefersBorder: false } },
+        },
+      ],
+    };
+  });
+
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    tools: [
+      {
+        name: "open_prompt_optimizer",
+        title: "Prompt Optimizer",
+        description:
+          "打开侧边栏提示词优化器面板（Prompt Optimizer）。支持 agy / wb / dsh 多引擎免 API Key 改写为无占位符 Prompt，内置 4 句话需求、Diff 对比、自定义 Markdown 模板、先反问澄清与中英切换。",
+        inputSchema: {
+          type: "object",
+          properties: {
+            draft: { type: "string", description: "可选：预填入面板草稿框的原始想法或待优化提示词" },
+            autoRun: { type: "boolean", description: "可选：预填 draft 后是否打开面板立即自动优化" },
+          },
+          additionalProperties: false,
+        },
+        _meta: {
+          ui: { resourceUri: APP_URI },
+          "com.google.antigravity/ui": {
+            entrypoints: [
+              { type: "aux_pane", title: "Prompt Optimizer", hideFloatingComposer: false },
+              { type: "global", title: "Prompt Optimizer" },
+            ],
+          },
+        },
+      },
+      {
+        name: "app_get_state",
+        title: "读取优化器状态",
+        description: "读取草稿、上次优化结果、引擎/模型偏好、历史记录与自定义模式列表。",
+        inputSchema: { type: "object", properties: {}, additionalProperties: false },
+        _meta: { ui: { visibility: ["app"] } },
+      },
+      {
+        name: "app_reload_modes",
+        title: "刷新自定义模式",
+        description: "重新扫描插件数据目录 modes/*.md 并返回最新模式列表。",
+        inputSchema: { type: "object", properties: {}, additionalProperties: false },
+        _meta: { ui: { visibility: ["app"] } },
+      },
+      {
+        name: "app_save_draft",
+        title: "保存草稿与偏好",
+        description: "保存当前草稿文本、4 句话需求表单草稿、语言、引擎、模型与场景偏好。",
+        inputSchema: {
+          type: "object",
+          properties: {
+            lang: { type: "string", enum: ["zh", "en"] },
+            provider: { type: "string", enum: ["agy", "wb", "dsh"] },
+            draft: { type: "string" },
+            optimized: { type: "string" },
+            model: { type: "string" },
+            mode: { type: "string" },
+            fourSentence: {
+              type: "object",
+              properties: {
+                audiencePain: { type: "string" },
+                coreFlow: { type: "string" },
+                exclusions: { type: "string" },
+                acceptance: { type: "string" },
+                antiPitfall: { type: "boolean" },
+              },
+              additionalProperties: false,
+            },
+          },
+          additionalProperties: false,
+        },
+        _meta: { ui: { visibility: ["app"] } },
+      },
+      {
+        name: "app_clarify_prompt",
+        title: "生成反问澄清选择题",
+        description: "针对模糊草稿调用所选引擎（agy/wb/dsh）生成 2~3 个可点选澄清问题。",
+        inputSchema: {
+          type: "object",
+          properties: {
+            draft: { type: "string" },
+            provider: { type: "string", enum: ["agy", "wb", "dsh"] },
+            model: { type: "string" },
+            mode: { type: "string" },
+          },
+          required: ["draft"],
+          additionalProperties: false,
+        },
+        _meta: { ui: { visibility: ["app"] } },
+      },
+      {
+        name: "app_optimize_prompt",
+        title: "优化提示词",
+        description: "使用所选引擎（agy/wb/dsh）与模型改写提示词（支持直接优化、再打磨与澄清后生成）。",
+        inputSchema: {
+          type: "object",
+          properties: {
+            draft: { type: "string" },
+            provider: { type: "string", enum: ["agy", "wb", "dsh"] },
+            model: { type: "string" },
+            mode: { type: "string" },
+            refineBase: { type: "string" },
+            clarifyAnswers: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  questionId: { type: "string" },
+                  question: { type: "string" },
+                  selectedIds: { type: "array", items: { type: "string" } },
+                  selectedLabels: { type: "array", items: { type: "string" } },
+                },
+                additionalProperties: true,
+              },
+            },
+            clarifyExtraNote: { type: "string" },
+          },
+          required: ["draft"],
+          additionalProperties: false,
+        },
+        _meta: { ui: { visibility: ["app"] } },
+      },
+      {
+        name: "app_clear_history",
+        title: "清空历史记录",
+        description: "清空保存的提示词优化历史。",
+        inputSchema: { type: "object", properties: {}, additionalProperties: false },
+        _meta: { ui: { visibility: ["app"] } },
+      },
+    ],
+  }));
+
+  server.setRequestHandler(CallToolRequestSchema, async (req) => {
+    const { name, arguments: args = {} } = req.params;
+    return dispatchTool(name, args);
+  });
+
+  return server;
+}
 
 async function main() {
+  if (CLI.webMode) {
+    const availability = detectProviderAvailability();
+    const { url } = await startLocalWebServer({
+      readAppHtml,
+      dispatchTool,
+      port: CLI.port,
+      version: VERSION,
+    });
+    const availText = Object.entries(availability)
+      .map(([k, ok]) => `${k}:${ok ? "ok" : "missing"}`)
+      .join(", ");
+    console.log(`[agy-prompt v${VERSION}] Local Web UI running at ${url}`);
+    console.log(`[agy-prompt] Detected CLI providers: ${availText}`);
+    return;
+  }
+
+  const server = createMcpServer();
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }

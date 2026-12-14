@@ -1,7 +1,7 @@
 {
   "name": "prompt-optimizer-app",
-  "version": "1.3.0",
-  "description": "Antigravity 原生侧边栏 MCP App 提示词优化器：零 API Key、零占位符、Diff 对比、自定义 Markdown 模板、一句话反问澄清与 4 句话需求生成器",
+  "version": "1.4.0",
+  "description": "多端零 Key 提示词优化器（Antigravity MCP App 侧边栏 + 本地 Web 模式）：支持 agy / WorkBuddy (wb) / DeepSeek Harness (dsh) 多引擎，零占位符、Diff 对比、自定义 Markdown 模板、一句话反问澄清、4 句话需求生成器与中英一键切换",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -17,6 +17,9 @@
   },
   "keywords": [
     "antigravity",
+    "workbuddy",
+    "codebuddy",
+    "deepseek-harness",
     "mcp-app",
     "mcp",
     "prompt-optimizer",
@@ -24,7 +27,9 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "web": "node dist/server.mjs --web",
+    "web:wb": "node dist/server.mjs --web --provider=wb"
   },
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^1.0.0",

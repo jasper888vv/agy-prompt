@@ -1,8 +1,8 @@
-# agy-prompt · Prompt Optimizer for Antigravity
+# agy-prompt · Multi-CLI Prompt Optimizer
 
-> A sidebar-native prompt optimizer for Antigravity — no API key, no placeholders.
+> A sidebar-native & local Web prompt optimizer for Antigravity, WorkBuddy (`wb`), and DeepSeek Harness (`dsh`) — no API key, no placeholders.
 
-**Antigravity 原生侧边栏 MCP App**：把大白话想法改写成清晰、零占位符、可以直接发送的成品提示词。支持 **中 / EN 界面一键切换**、零 API Key、零占位符、带 Diff 对比、一键直发当前对话。
+**多端零 API Key 提示词优化器**：既可作为 **Antigravity 原生侧边栏 MCP App** 一键直发对话，也可以通过 **`--web` 本地网页模式** 在 **WorkBuddy (`wb`) / DeepSeek Harness (`dsh`) / 任意客户端** 中独立运行（不依赖 Antigravity）。支持 **中 / EN 一键切换**、零占位符质检、Diff 对比、自定义 Markdown 模板、一句话反问澄清与「4 句话需求」生成器。
 
 ## 界面预览
 
@@ -20,8 +20,8 @@
 
 | 对比项 | 通用重型网页版 Prompt Optimizer | 本工具 |
 | --- | --- | --- |
-| 模型接入 | 自行申请并填写模型 API Key | **免配 API Key**：直接复用宿主 `agy` 模型（默认 Gemini 4 Hydrogen High），优化完成后自动清理临时会话 |
-| 使用位置 | 独立网页，结果需要复制后粘贴回对话 | **嵌入侧边栏**：在当前对话旁改写，一键直发 |
+| 模型接入 | 自行申请并填写模型 API Key | **免配 API Key**：直接复用本机已有 CLI 引擎（Antigravity `agy` / WorkBuddy `wb` 免费 `hy4flash-free` 与 `glm-5.4` 等 / DeepSeek Harness `dsh`），自动清理临时会话 |
+| 使用位置 | 独立网页，结果需要复制后粘贴回对话 | **双形态运行**：在 Antigravity 内嵌入侧边栏一键直发；在 WorkBuddy / `dsh` / 任意端用 `--web` 本地回环服务打开同款界面 |
 | 输出质量 | 常见“请在此粘贴内容”式模板占位符 | **零占位符铁律**，并由代码自动质检，发现疑似占位符立即提示核对 |
 | 数据与账号 | 多需注册登录或接入第三方服务 | **本地优先**：草稿与历史只保存在本机，无需云端账号 |
 
@@ -45,7 +45,24 @@ git clone https://github.com/Jasper888vv/agy-prompt.git ~/.gemini/config/plugins
 
 然后重启或重载 Antigravity，在右侧边栏点 `+` 选择 **「Prompt Optimizer」**，或直接对话说“打开提示词优化侧边栏面板”。
 
-### 方式二：源码修改与本地构建（面向开发者）
+### 方式二：在 WorkBuddy (`wb`) / DeepSeek Harness (`dsh`) / 任意端独立使用（不依赖 Antigravity）
+
+不需要安装 Antigravity，只要本机已安装 Node.js >= 20 以及 `codebuddy`（WorkBuddy）或 `dsh` 任意一个 CLI，即可启动本地回环 Web 面板（仅监听 `127.0.0.1`）：
+
+```bash
+git clone https://github.com/Jasper888vv/agy-prompt.git
+cd agy-prompt
+
+# 默认启动（若本机无 agy 仅有 wb，自动选中 WorkBuddy 与免费 hy4flash-free）
+npm run web
+
+# 或显式指定默认使用 WorkBuddy (wb) 引擎
+npm run web:wb
+```
+
+启动后在浏览器打开终端输出的地址（默认 `http://127.0.0.1:4321`），即可使用全部功能（4 句话需求、Diff 对比、自定义 `modes/*.md`、反问澄清、中英切换），改完点 **复制** 贴回 WorkBuddy、dsh 或任意对话即可。
+
+### 方式三：源码修改与本地构建（面向开发者）
 
 环境要求：Node.js >= 20、本机已安装并登录 Antigravity CLI（`agy`）。
 
@@ -167,7 +184,9 @@ prompt-optimizer-app/
 │   ├── lib/
 │   │   ├── modes.mjs           # 内置与本地 modes/*.md 自定义模式加载器
 │   │   ├── clarify.mjs         # 一句话反问澄清指令与 JSON 容错解析
-│   │   └── four-sentence.mjs   # 4 句话需求实时拼接与零占位符校验
+│   │   ├── four-sentence.mjs   # 4 句话需求实时拼接与零占位符校验
+│   │   ├── providers.mjs       # 多引擎 CLI 适配器（agy / wb / dsh）
+│   │   └── web-host.mjs        # 本地 127.0.0.1 回环 Web 服务（--web 模式）
 │   └── ui/
 │       ├── i18n.js                 # 面板中/英双语词典与模式/提示本地化
 │       ├── diff.js                 # 优化前后轻量 Diff 算法与高亮渲染

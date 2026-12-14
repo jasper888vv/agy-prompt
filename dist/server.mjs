@@ -3258,8 +3258,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path3) {
-      let input = path3;
+    function removeDotSegments(path4) {
+      let input = path4;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3333,11 +3333,11 @@ var require_utils = __commonJS({
       }
       return output.join("");
     }
-    function removeDotSegmentsRelative(path3) {
-      if (path3 === "" || path3[0] === "/") {
-        return removeDotSegments(path3);
+    function removeDotSegmentsRelative(path4) {
+      if (path4 === "" || path4[0] === "/") {
+        return removeDotSegments(path4);
       }
-      const segments = path3.split("/");
+      const segments = path4.split("/");
       const last = segments.length - 1;
       const output = [];
       let trailingDirectory = false;
@@ -3700,8 +3700,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path3 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path3 && path3 !== "/" ? path3 : void 0;
+        const path4 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path4 && path4 !== "/" ? path4 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -3760,7 +3760,7 @@ var require_schemes = __commonJS({
       urnComponent.nss = (uuidComponent.uuid || "").toLowerCase();
       return urnComponent;
     }
-    var http = (
+    var http2 = (
       /** @type {SchemeHandler} */
       {
         scheme: "http",
@@ -3773,7 +3773,7 @@ var require_schemes = __commonJS({
       /** @type {SchemeHandler} */
       {
         scheme: "https",
-        domainHost: http.domainHost,
+        domainHost: http2.domainHost,
         parse: httpParse,
         serialize: httpSerialize
       }
@@ -3817,7 +3817,7 @@ var require_schemes = __commonJS({
     var SCHEMES = (
       /** @type {Record<SchemeName, SchemeHandler>} */
       {
-        http,
+        http: http2,
         https,
         ws,
         wss,
@@ -7238,12 +7238,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs3, exportName) {
+    function addFormats(ajv, list, fs4, exportName) {
       var _a;
       var _b;
       (_a = (_b = ajv.opts.code).formats) !== null && _a !== void 0 ? _a : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs3[f]);
+        ajv.addFormat(f, fs4[f]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -7252,12 +7252,10 @@ var require_dist = __commonJS({
 });
 
 // src/server.mjs
-import fs2 from "node:fs";
-import os from "node:os";
-import path2 from "node:path";
-import { execFile } from "node:child_process";
+import fs3 from "node:fs";
+import os2 from "node:os";
+import path3 from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 
 // ../skill-toggle/node_modules/zod/v4/core/core.js
 var NEVER = Object.freeze({
@@ -7455,10 +7453,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj, path3) {
-  if (!path3)
+function getElementAtPath(obj, path4) {
+  if (!path4)
     return obj;
-  return path3.reduce((acc, key) => acc?.[key], obj);
+  return path4.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -7778,11 +7776,11 @@ function aborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path3, issues) {
+function prefixIssues(path4, issues) {
   return issues.map((iss) => {
     var _a;
     (_a = iss).path ?? (_a.path = []);
-    iss.path.unshift(path3);
+    iss.path.unshift(path4);
     return iss;
   });
 }
@@ -14746,34 +14744,63 @@ function buildClarifiedOptimizeInstruction(draft, modeGuidance, answers, extraNo
   ].join("\n");
 }
 
-// src/server.mjs
+// src/lib/providers.mjs
+import fs2 from "node:fs";
+import os from "node:os";
+import path2 from "node:path";
+import { execFile, spawn } from "node:child_process";
+import { promisify } from "node:util";
 var execFileAsync = promisify(execFile);
-var __filename = fileURLToPath(import.meta.url);
-var __dirname = path2.dirname(__filename);
-var PLUGIN_ROOT = path2.resolve(__dirname, "..");
-var APP_URI = "ui://prompt-optimizer-app/app.html";
-function parseDataDirArg() {
-  for (const arg of process.argv.slice(2)) {
-    if (arg.startsWith("--data-dir=")) {
-      const val = arg.slice("--data-dir=".length).trim();
-      if (val && !val.includes("${PLUGIN_DATA}")) return path2.resolve(val);
+var PROVIDERS = [
+  {
+    id: "agy",
+    label: "Antigravity (agy)",
+    shortLabel: "agy",
+    models: [
+      { id: "gemini-4-hydrogen-high", label: "Gemini 4 Hydrogen (High)", hint: "\u5747\u8861\u9AD8\u8D28 \xB7 \u63A8\u8350" },
+      { id: "gemini-4-hydrogen-medium", label: "Gemini 4 Hydrogen (Medium)", hint: "\u66F4\u5FEB\u54CD\u5E94" },
+      { id: "gemini-4-hydrogen-low", label: "Gemini 4 Hydrogen (Low)", hint: "\u6781\u901F\u8F7B\u91CF" },
+      { id: "gemini-4-neon-high", label: "Gemini 4 Neon (High)", hint: "\u6DF1\u5EA6\u63A8\u7406" }
+    ]
+  },
+  {
+    id: "wb",
+    label: "WorkBuddy (wb)",
+    shortLabel: "wb",
+    models: [
+      { id: "hy4flash-free", label: "Hy4 Flash (Free)", hint: "\u514D\u8D39\u9ED8\u8BA4 \xB7 \u63A8\u8350" },
+      { id: "glm-5.4", label: "GLM 5.4", hint: "\u5747\u8861\u9AD8\u8D28" },
+      { id: "deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash", hint: "\u6781\u901F\u8F7B\u91CF" },
+      { id: "deepseek-v4-pro", label: "DeepSeek V4 Pro", hint: "\u6DF1\u5EA6\u63A8\u7406" },
+      { id: "kimi-k3.1-pro", label: "Kimi K3.1 Pro", hint: "\u957F\u6587\u8868\u8FBE" },
+      { id: "minimax-m4", label: "MiniMax M4", hint: "\u7EFC\u5408\u7A33\u5065" }
+    ]
+  },
+  {
+    id: "dsh",
+    label: "DeepSeek Harness (dsh)",
+    shortLabel: "dsh",
+    models: [
+      { id: "default", label: "DSH Default", hint: "\u4F7F\u7528\u672C\u673A dsh \u9ED8\u8BA4\u914D\u7F6E" }
+    ]
+  }
+];
+function findInPath(names) {
+  const pathEnv = process.env.PATH || "";
+  const dirs = pathEnv.split(path2.delimiter).filter(Boolean);
+  for (const dir of dirs) {
+    for (const name of names) {
+      const full = path2.join(dir, name);
+      try {
+        if (fs2.existsSync(full) && fs2.statSync(full).isFile()) {
+          return full;
+        }
+      } catch {
+      }
     }
   }
-  return path2.join(os.homedir(), ".gemini", "config", "plugin_data", "prompt-optimizer-app");
+  return null;
 }
-var DATA_DIR = parseDataDirArg();
-var STATE_FILE = path2.join(DATA_DIR, "state.json");
-var WORK_DIR = path2.join(os.tmpdir(), "agy-prompt-optimizer-work");
-try {
-  ensureModesDir(DATA_DIR);
-} catch {
-}
-var MODELS = [
-  { id: "gemini-4-hydrogen-high", label: "Gemini 4 Hydrogen (High)", hint: "\u5747\u8861\u9AD8\u8D28 \xB7 \u63A8\u8350" },
-  { id: "gemini-4-hydrogen-medium", label: "Gemini 4 Hydrogen (Medium)", hint: "\u66F4\u5FEB\u54CD\u5E94" },
-  { id: "gemini-4-hydrogen-low", label: "Gemini 4 Hydrogen (Low)", hint: "\u6781\u901F\u8F7B\u91CF" },
-  { id: "gemini-4-neon-high", label: "Gemini 4 Neon (High)", hint: "\u6DF1\u5EA6\u63A8\u7406" }
-];
 function resolveAgyBin() {
   const candidates = [
     process.env.AGY_BIN,
@@ -14783,7 +14810,433 @@ function resolveAgyBin() {
   for (const p of candidates) {
     if (fs2.existsSync(p)) return p;
   }
+  return findInPath(process.platform === "win32" ? ["agy.exe", "agy.EXE", "agy.cmd"] : ["agy"]);
+}
+function resolveCodebuddyBin() {
+  if (process.env.CODEBUDDY_BIN && fs2.existsSync(process.env.CODEBUDDY_BIN)) {
+    return process.env.CODEBUDDY_BIN;
+  }
+  const names = process.platform === "win32" ? ["codebuddy.cmd", "codebuddy.exe", "codebuddy-code.cmd"] : ["codebuddy", "codebuddy-code"];
+  return findInPath(names);
+}
+function resolveAcpxBin() {
+  if (process.env.ACPX_BIN && fs2.existsSync(process.env.ACPX_BIN)) {
+    return process.env.ACPX_BIN;
+  }
+  const names = process.platform === "win32" ? ["acpx.cmd", "acpx.exe"] : ["acpx"];
+  return findInPath(names);
+}
+function resolveDshBin() {
+  if (process.env.DSH_BIN && fs2.existsSync(process.env.DSH_BIN)) {
+    return process.env.DSH_BIN;
+  }
+  const names = process.platform === "win32" ? ["dsh.exe", "dsh.cmd"] : ["dsh"];
+  return findInPath(names);
+}
+function detectProviderAvailability() {
+  return {
+    agy: Boolean(resolveAgyBin()),
+    wb: Boolean(resolveCodebuddyBin()),
+    dsh: Boolean(resolveDshBin() && resolveAcpxBin())
+  };
+}
+function getDefaultProviderId(availability = detectProviderAvailability()) {
+  if (availability.agy) return "agy";
+  if (availability.wb) return "wb";
+  if (availability.dsh) return "dsh";
   return "agy";
+}
+function resolveProviderAndModel(providerId, modelId, fallbackProviderId = "agy") {
+  const provider = PROVIDERS.find((p) => p.id === providerId) || PROVIDERS.find((p) => p.id === fallbackProviderId) || PROVIDERS[0];
+  const model = provider.models.find((m) => m.id === modelId) || provider.models[0];
+  return { provider, model };
+}
+function serializeProviders(availability = detectProviderAvailability()) {
+  return PROVIDERS.map((p) => ({
+    id: p.id,
+    label: p.label,
+    shortLabel: p.shortLabel,
+    available: Boolean(availability[p.id]),
+    models: p.models.map((m) => ({ id: m.id, label: m.label, hint: m.hint }))
+  }));
+}
+function parseAgyOutput(rawStdout, wallSec = 0) {
+  const rawOut = String(rawStdout || "").trim();
+  let parsed;
+  try {
+    parsed = JSON.parse(rawOut);
+  } catch {
+    const lastLine = rawOut.split(/\r?\n/).reverse().find((l) => l.trim().startsWith("{"));
+    if (!lastLine) {
+      throw new Error(`Antigravity \u8FD4\u56DE\u975E JSON \u8F93\u51FA\uFF1A${rawOut.slice(0, 240)}`);
+    }
+    parsed = JSON.parse(lastLine);
+  }
+  if (parsed.status && parsed.status !== "SUCCESS") {
+    throw new Error(parsed.error || `Antigravity \u8FD4\u56DE\u5F02\u5E38\u72B6\u6001\uFF1A${parsed.status}`);
+  }
+  const modelSec = parsed.duration_seconds ? Number(Number(parsed.duration_seconds).toFixed(1)) : wallSec;
+  return {
+    response: String(parsed.response || ""),
+    conversationId: parsed.conversation_id || null,
+    durationSeconds: modelSec,
+    usage: parsed.usage || null
+  };
+}
+function parseCodebuddyOutput(rawStdout, wallSec = 0) {
+  const rawOut = String(rawStdout || "").trim();
+  if (!rawOut) {
+    throw new Error("WorkBuddy (codebuddy) \u672A\u8FD4\u56DE\u4EFB\u4F55\u8F93\u51FA");
+  }
+  let parsed = null;
+  try {
+    parsed = JSON.parse(rawOut);
+  } catch {
+    const arrStart = rawOut.indexOf("[");
+    const arrEnd = rawOut.lastIndexOf("]");
+    if (arrStart !== -1 && arrEnd > arrStart) {
+      try {
+        parsed = JSON.parse(rawOut.slice(arrStart, arrEnd + 1));
+      } catch {
+      }
+    }
+    if (!parsed) {
+      const lastObj = rawOut.split(/\r?\n/).reverse().find((l) => l.trim().startsWith("{"));
+      if (lastObj) {
+        try {
+          parsed = JSON.parse(lastObj);
+        } catch {
+        }
+      }
+    }
+  }
+  if (Array.isArray(parsed)) {
+    const resultEvent = [...parsed].reverse().find((item) => item && item.type === "result");
+    if (resultEvent) {
+      if (resultEvent.is_error) {
+        throw new Error(resultEvent.result || "WorkBuddy \u8FD4\u56DE\u9519\u8BEF\u72B6\u6001");
+      }
+      const durSec = typeof resultEvent.duration_ms === "number" ? Number((resultEvent.duration_ms / 1e3).toFixed(1)) : wallSec;
+      return {
+        response: String(resultEvent.result || ""),
+        durationSeconds: durSec,
+        usage: resultEvent.usage || null
+      };
+    }
+    const assistantMsg = [...parsed].reverse().find((item) => item && item.type === "message" && item.role === "assistant");
+    if (assistantMsg && Array.isArray(assistantMsg.content)) {
+      const text = assistantMsg.content.map((c) => typeof c?.text === "string" ? c.text : "").filter(Boolean).join("\n").trim();
+      if (text) {
+        return { response: text, durationSeconds: wallSec, usage: null };
+      }
+    }
+  } else if (parsed && typeof parsed === "object") {
+    if (parsed.is_error) {
+      throw new Error(parsed.result || parsed.error || "WorkBuddy \u8FD4\u56DE\u9519\u8BEF\u72B6\u6001");
+    }
+    const text = String(parsed.result ?? parsed.response ?? "");
+    const durSec = typeof parsed.duration_ms === "number" ? Number((parsed.duration_ms / 1e3).toFixed(1)) : wallSec;
+    return { response: text, durationSeconds: durSec, usage: parsed.usage || null };
+  }
+  return { response: rawOut, durationSeconds: wallSec, usage: null };
+}
+function runWithStdin(binPath, args, { cwd, stdinText, timeoutMs = 12e4, env = {} }) {
+  return new Promise((resolve, reject) => {
+    const isWindowsCmd = process.platform === "win32" && /\.(cmd|bat)$/i.test(binPath);
+    const command = isWindowsCmd ? process.env.ComSpec || "cmd.exe" : binPath;
+    const finalArgs = isWindowsCmd ? ["/d", "/s", "/c", binPath, ...args] : args;
+    const child = spawn(command, finalArgs, {
+      cwd,
+      windowsHide: true,
+      stdio: ["pipe", "pipe", "pipe"],
+      env: { ...process.env, ...env }
+    });
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try {
+        child.kill();
+      } catch {
+      }
+      reject(new Error(`\u6A21\u578B\u8C03\u7528\u8D85\u65F6\uFF08>${Math.round(timeoutMs / 1e3)}s\uFF09`));
+    }, timeoutMs);
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("error", (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on("close", (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (code !== 0) {
+        const detail = (stderr || stdout).trim().slice(0, 320);
+        reject(new Error(detail || `CLI \u8FDB\u7A0B\u5F02\u5E38\u9000\u51FA\uFF08code=${code}\uFF09`));
+        return;
+      }
+      resolve({ stdout, stderr });
+    });
+    child.stdin.end(stdinText, "utf8");
+  });
+}
+async function invokeProviderModel({ providerId, modelId, promptText, workDir }) {
+  fs2.mkdirSync(workDir, { recursive: true });
+  const startedAt = Date.now();
+  const { provider, model } = resolveProviderAndModel(providerId, modelId);
+  if (provider.id === "agy") {
+    const agyBin = resolveAgyBin();
+    if (!agyBin) {
+      throw new Error("\u672A\u68C0\u6D4B\u5230 Antigravity CLI (agy)\u3002\u5982\u5728 WorkBuddy \u73AF\u5883\u4F7F\u7528\uFF0C\u8BF7\u5207\u6362\u9876\u90E8\u5F15\u64CE\u4E3A WorkBuddy (wb)\u3002");
+    }
+    const args = [
+      "--model",
+      model.id,
+      "--disable-slash-commands",
+      "--output-format",
+      "json",
+      `--print=${promptText}`
+    ];
+    const { stdout } = await execFileAsync(agyBin, args, {
+      cwd: workDir,
+      timeout: 9e4,
+      maxBuffer: 4 * 1024 * 1024,
+      windowsHide: true,
+      encoding: "utf8"
+    });
+    const wallSec = Number(((Date.now() - startedAt) / 1e3).toFixed(1));
+    const parsed = parseAgyOutput(stdout, wallSec);
+    if (parsed.conversationId) {
+      execFileAsync(agyBin, ["conversations", "clean", "--yes", parsed.conversationId], {
+        cwd: workDir,
+        timeout: 15e3,
+        windowsHide: true
+      }).catch(() => {
+      });
+    }
+    return {
+      response: parsed.response,
+      durationSeconds: parsed.durationSeconds,
+      wallSeconds: wallSec,
+      usage: parsed.usage,
+      providerId: provider.id,
+      modelId: model.id
+    };
+  }
+  if (provider.id === "wb") {
+    const cbBin = resolveCodebuddyBin();
+    if (!cbBin) {
+      throw new Error("\u672A\u68C0\u6D4B\u5230 WorkBuddy / CodeBuddy CLI (codebuddy)\uFF0C\u8BF7\u786E\u8BA4\u5DF2\u5B89\u88C5\u5E76\u767B\u5F55 codebuddy\u3002");
+    }
+    const args = [
+      "-p",
+      "--no-session-persistence",
+      "--output-format",
+      "json",
+      "--model",
+      model.id
+    ];
+    const { stdout } = await runWithStdin(cbBin, args, {
+      cwd: workDir,
+      stdinText: promptText,
+      timeoutMs: 12e4,
+      env: { CODEBUDDY_SKIP_GIT_BASH_CHECK: "1" }
+    });
+    const wallSec = Number(((Date.now() - startedAt) / 1e3).toFixed(1));
+    const parsed = parseCodebuddyOutput(stdout, wallSec);
+    return {
+      response: parsed.response,
+      durationSeconds: parsed.durationSeconds,
+      wallSeconds: wallSec,
+      usage: parsed.usage,
+      providerId: provider.id,
+      modelId: model.id
+    };
+  }
+  if (provider.id === "dsh") {
+    const dshBin = resolveDshBin();
+    const acpxBin = resolveAcpxBin();
+    if (!dshBin || !acpxBin) {
+      throw new Error("\u672A\u68C0\u6D4B\u5230 DeepSeek Harness (dsh) \u6216 acpx CLI\uFF0C\u8BF7\u5148\u5B89\u88C5\u5E76\u5B8C\u6210 dsh \u767B\u5F55\u914D\u7F6E\u3002");
+    }
+    const args = ["--format", "quiet", "--deny-all", "--timeout", "120"];
+    if (model.id && model.id !== "default") {
+      args.push("--model", model.id);
+    }
+    args.push("deepseek-harness", "exec");
+    const { stdout } = await runWithStdin(acpxBin, args, {
+      cwd: workDir,
+      stdinText: promptText,
+      timeoutMs: 125e3
+    });
+    const wallSec = Number(((Date.now() - startedAt) / 1e3).toFixed(1));
+    return {
+      response: String(stdout || "").trim(),
+      durationSeconds: wallSec,
+      wallSeconds: wallSec,
+      usage: null,
+      providerId: provider.id,
+      modelId: model.id
+    };
+  }
+  throw new Error(`\u4E0D\u652F\u6301\u7684\u5F15\u64CE\uFF1A${providerId}`);
+}
+
+// src/lib/web-host.mjs
+import http from "node:http";
+var MAX_BODY_BYTES = 2 * 1024 * 1024;
+var ALLOWED_ORIGIN_RE = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i;
+function isOriginAllowed(originHeader) {
+  if (!originHeader) return true;
+  return ALLOWED_ORIGIN_RE.test(String(originHeader).trim());
+}
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let total = 0;
+    const chunks = [];
+    req.on("data", (chunk) => {
+      total += chunk.length;
+      if (total > MAX_BODY_BYTES) {
+        reject(new Error("\u8BF7\u6C42\u4F53\u8FC7\u5927"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      try {
+        const raw = Buffer.concat(chunks).toString("utf8").trim();
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error("\u65E0\u6548\u7684 JSON \u8BF7\u6C42\u4F53"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+function sendJson(res, statusCode, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store"
+  });
+  res.end(body);
+}
+function createLocalWebServer({ readAppHtml: readAppHtml2, dispatchTool: dispatchTool2, version: version2 = "1.4.0" }) {
+  return http.createServer(async (req, res) => {
+    const origin = req.headers.origin;
+    if (!isOriginAllowed(origin)) {
+      sendJson(res, 403, { error: "Forbidden origin" });
+      return;
+    }
+    const urlPath = (req.url || "/").split("?")[0];
+    if (req.method === "GET" && (urlPath === "/" || urlPath === "/index.html")) {
+      try {
+        const html = readAppHtml2();
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store"
+        });
+        res.end(html);
+      } catch (err) {
+        sendJson(res, 500, { error: err?.message || "\u8BFB\u53D6\u754C\u9762\u6587\u4EF6\u5931\u8D25" });
+      }
+      return;
+    }
+    if (req.method === "GET" && urlPath === "/health") {
+      sendJson(res, 200, { ok: true, mode: "web", version: version2 });
+      return;
+    }
+    if (req.method === "POST" && urlPath === "/api/tool") {
+      try {
+        const body = await readJsonBody(req);
+        const toolName = typeof body?.name === "string" ? body.name.trim() : "";
+        const toolArgs = body?.arguments && typeof body.arguments === "object" ? body.arguments : {};
+        if (!toolName) {
+          sendJson(res, 400, { isError: true, content: [{ type: "text", text: "\u7F3A\u5C11\u5DE5\u5177\u540D name" }] });
+          return;
+        }
+        const result = await dispatchTool2(toolName, toolArgs);
+        sendJson(res, 200, result);
+      } catch (err) {
+        sendJson(res, 500, {
+          isError: true,
+          content: [{ type: "text", text: err?.message || "\u6267\u884C\u5931\u8D25" }]
+        });
+      }
+      return;
+    }
+    sendJson(res, 404, { error: "Not found" });
+  });
+}
+function startLocalWebServer({
+  readAppHtml: readAppHtml2,
+  dispatchTool: dispatchTool2,
+  port = 4321,
+  host = "127.0.0.1",
+  version: version2 = "1.4.0"
+}) {
+  const server = createLocalWebServer({ readAppHtml: readAppHtml2, dispatchTool: dispatchTool2, version: version2 });
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, () => {
+      const addr = server.address();
+      const actualPort = typeof addr === "object" && addr ? addr.port : port;
+      resolve({
+        server,
+        host,
+        port: actualPort,
+        url: `http://${host}:${actualPort}`
+      });
+    });
+  });
+}
+
+// src/server.mjs
+var VERSION = "1.4.0";
+var __filename = fileURLToPath(import.meta.url);
+var __dirname = path3.dirname(__filename);
+var PLUGIN_ROOT = path3.resolve(__dirname, "..");
+var APP_URI = "ui://prompt-optimizer-app/app.html";
+function parseCliArgs(argv = process.argv.slice(2)) {
+  let dataDir = path3.join(os2.homedir(), ".gemini", "config", "plugin_data", "prompt-optimizer-app");
+  let webMode = false;
+  let port = Number(process.env.PORT || 4321);
+  let forcedProvider = null;
+  for (const arg of argv) {
+    if (arg.startsWith("--data-dir=")) {
+      const val = arg.slice("--data-dir=".length).trim();
+      if (val && !val.includes("${PLUGIN_DATA}")) dataDir = path3.resolve(val);
+    } else if (arg === "--web") {
+      webMode = true;
+    } else if (arg.startsWith("--port=")) {
+      const n = Number(arg.slice("--port=".length).trim());
+      if (Number.isInteger(n) && n >= 0 && n <= 65535) port = n;
+    } else if (arg.startsWith("--provider=")) {
+      const p = arg.slice("--provider=".length).trim().toLowerCase();
+      if (p) forcedProvider = p;
+    }
+  }
+  return { dataDir, webMode, port, forcedProvider };
+}
+var CLI = parseCliArgs();
+var DATA_DIR = CLI.dataDir;
+var STATE_FILE = path3.join(DATA_DIR, "state.json");
+var WORK_DIR = path3.join(os2.tmpdir(), "agy-prompt-optimizer-work");
+try {
+  ensureModesDir(DATA_DIR);
+} catch {
 }
 function sanitizeFourSentenceDraft(raw) {
   const empty = createEmptyFourSentenceState();
@@ -14800,9 +15253,13 @@ function sanitizeLang(raw) {
   return raw === "en" ? "en" : "zh";
 }
 function defaultState() {
+  const availability = detectProviderAvailability();
+  const defaultProviderId = CLI.forcedProvider || getDefaultProviderId(availability);
+  const { provider, model } = resolveProviderAndModel(defaultProviderId, null, "agy");
   return {
     lang: "zh",
-    model: "gemini-4-hydrogen-high",
+    provider: provider.id,
+    model: model.id,
     mode: "auto",
     draft: "",
     optimized: "",
@@ -14813,12 +15270,17 @@ function defaultState() {
 }
 function readState() {
   try {
-    if (!fs2.existsSync(STATE_FILE)) return defaultState();
-    const parsed = JSON.parse(fs2.readFileSync(STATE_FILE, "utf8"));
+    if (!fs3.existsSync(STATE_FILE)) return defaultState();
+    const parsed = JSON.parse(fs3.readFileSync(STATE_FILE, "utf8"));
+    const base = defaultState();
+    const requestedProvider = CLI.forcedProvider && !parsed?.provider ? CLI.forcedProvider : parsed?.provider || base.provider;
+    const { provider, model } = resolveProviderAndModel(requestedProvider, parsed?.model, base.provider);
     return {
-      ...defaultState(),
+      ...base,
       ...parsed,
       lang: sanitizeLang(parsed?.lang),
+      provider: provider.id,
+      model: model.id,
       fourSentence: sanitizeFourSentenceDraft(parsed?.fourSentence),
       history: Array.isArray(parsed?.history) ? parsed.history.slice(0, 20) : []
     };
@@ -14827,10 +15289,10 @@ function readState() {
   }
 }
 function writeState(nextState) {
-  fs2.mkdirSync(DATA_DIR, { recursive: true });
+  fs3.mkdirSync(DATA_DIR, { recursive: true });
   const tmp = `${STATE_FILE}.tmp-${process.pid}-${Date.now()}`;
-  fs2.writeFileSync(tmp, JSON.stringify(nextState, null, 2) + "\n", "utf8");
-  fs2.renameSync(tmp, STATE_FILE);
+  fs3.writeFileSync(tmp, JSON.stringify(nextState, null, 2) + "\n", "utf8");
+  fs3.renameSync(tmp, STATE_FILE);
 }
 function buildOptimizerInstruction(draft, modeGuidance, refineBase) {
   const modeRule = String(modeGuidance || "").trim();
@@ -14857,7 +15319,7 @@ function buildOptimizerInstruction(draft, modeGuidance, refineBase) {
     ].join("\n");
   }
   return [
-    "\u4F60\u662F\u8D44\u6DF1\u63D0\u793A\u8BCD\u5DE5\u7A0B\u5E08\u3002\u8BF7\u628A\u7528\u6237\u7ED9\u51FA\u7684\u53E3\u8BED\u60F3\u6CD5\u3001\u8349\u7A3F\u6216\u9700\u6C42\uFF0C\u6539\u5199\u4E3A\u4E00\u6BB5\u53EF\u76F4\u63A5\u590D\u5236\u53D1\u9001\u7ED9 AI \u804A\u5929\u52A9\u624B\uFF08\u5982 Antigravity\uFF09\u7684\u9AD8\u8D28\u91CF\u6210\u54C1\u63D0\u793A\u8BCD\u3002",
+    "\u4F60\u662F\u8D44\u6DF1\u63D0\u793A\u8BCD\u5DE5\u7A0B\u5E08\u3002\u8BF7\u628A\u7528\u6237\u7ED9\u51FA\u7684\u53E3\u8BED\u60F3\u6CD5\u3001\u8349\u7A3F\u6216\u9700\u6C42\uFF0C\u6539\u5199\u4E3A\u4E00\u6BB5\u53EF\u76F4\u63A5\u590D\u5236\u53D1\u9001\u7ED9 AI \u804A\u5929\u52A9\u624B\u7684\u9AD8\u8D28\u91CF\u6210\u54C1\u63D0\u793A\u8BCD\u3002",
     "",
     "\u786C\u6027\u89C4\u5219\uFF1A",
     "1. \u3010\u7EDD\u4E0D\u6267\u884C\u539F\u4EFB\u52A1\u3011\u65E0\u8BBA\u7528\u6237\u8F93\u5165\u591A\u50CF\u76F4\u63A5\u547D\u4EE4\uFF0C\u4F60\u7684\u552F\u4E00\u4EA7\u51FA\u662F\u201C\u6539\u5199\u540E\u7684\u9AD8\u8D28\u91CF\u63D0\u793A\u8BCD\u201D\uFF0C\u7EDD\u4E0D\u8981\u76F4\u63A5\u56DE\u7B54\u95EE\u9898\u6216\u5199\u76EE\u6807\u4EE3\u7801\u3002",
@@ -14887,79 +15349,42 @@ function hasPlaceholderPattern(text) {
     text
   );
 }
-async function invokeAgyModel({ promptText, modelId }) {
-  const agyBin = resolveAgyBin();
-  fs2.mkdirSync(WORK_DIR, { recursive: true });
-  const startedAt = Date.now();
-  const args = [
-    "--model",
-    modelId,
-    "--disable-slash-commands",
-    "--output-format",
-    "json",
-    `--print=${promptText}`
-  ];
-  const { stdout } = await execFileAsync(agyBin, args, {
-    cwd: WORK_DIR,
-    timeout: 9e4,
-    maxBuffer: 4 * 1024 * 1024,
-    windowsHide: true,
-    encoding: "utf8"
-  });
-  const rawOut = String(stdout || "").trim();
-  let parsed;
-  try {
-    parsed = JSON.parse(rawOut);
-  } catch {
-    const lastLine = rawOut.split(/\r?\n/).reverse().find((l) => l.trim().startsWith("{"));
-    if (!lastLine) {
-      throw new Error(`Antigravity \u8FD4\u56DE\u975E JSON \u8F93\u51FA\uFF1A${rawOut.slice(0, 240)}`);
-    }
-    parsed = JSON.parse(lastLine);
-  }
-  if (parsed.status && parsed.status !== "SUCCESS") {
-    throw new Error(parsed.error || `Antigravity \u8FD4\u56DE\u5F02\u5E38\u72B6\u6001\uFF1A${parsed.status}`);
-  }
-  const convId = parsed.conversation_id;
-  if (convId) {
-    execFileAsync(agyBin, ["conversations", "clean", "--yes", convId], {
-      cwd: WORK_DIR,
-      timeout: 15e3,
-      windowsHide: true
-    }).catch(() => {
-    });
-  }
-  const wallSec = Number(((Date.now() - startedAt) / 1e3).toFixed(1));
-  const modelSec = parsed.duration_seconds ? Number(Number(parsed.duration_seconds).toFixed(1)) : wallSec;
-  return {
-    response: String(parsed.response || ""),
-    durationSeconds: modelSec,
-    wallSeconds: wallSec,
-    usage: parsed.usage || null
-  };
-}
-async function runAgyOptimize({ draft, modelId, modeObj, refineBase, clarifyAnswers, clarifyExtraNote }) {
+async function runOptimize({ draft, providerId, modelId, modeObj, refineBase, clarifyAnswers, clarifyExtraNote }) {
   const hasClarify = Array.isArray(clarifyAnswers) && clarifyAnswers.length > 0 || typeof clarifyExtraNote === "string" && clarifyExtraNote.trim().length > 0;
   const promptText = hasClarify ? buildClarifiedOptimizeInstruction(draft, modeObj.guidance, clarifyAnswers, clarifyExtraNote) : buildOptimizerInstruction(draft, modeObj.guidance, refineBase);
-  const res = await invokeAgyModel({ promptText, modelId });
+  const res = await invokeProviderModel({
+    providerId,
+    modelId,
+    promptText,
+    workDir: WORK_DIR
+  });
   const optimized = stripOuterCodeFence(res.response);
   if (!optimized) {
     throw new Error("\u6A21\u578B\u672A\u8FD4\u56DE\u6709\u6548\u4F18\u5316\u7ED3\u679C");
   }
   return {
     optimized,
+    providerId: res.providerId,
+    modelId: res.modelId,
     durationSeconds: res.durationSeconds,
     wallSeconds: res.wallSeconds,
     placeholderClean: !hasPlaceholderPattern(optimized),
     usage: res.usage
   };
 }
-async function runAgyClarify({ draft, modelId, modeObj }) {
+async function runClarify({ draft, providerId, modelId, modeObj }) {
   const promptText = buildClarifyInstruction(draft, modeObj.guidance);
-  const res = await invokeAgyModel({ promptText, modelId });
+  const res = await invokeProviderModel({
+    providerId,
+    modelId,
+    promptText,
+    workDir: WORK_DIR
+  });
   const questions = parseClarifyQuestions(res.response);
   return {
     questions,
+    providerId: res.providerId,
+    modelId: res.modelId,
     durationSeconds: res.durationSeconds,
     wallSeconds: res.wallSeconds
   };
@@ -14976,179 +15401,26 @@ function serializeModes(modes) {
 function buildPayload(st, extra = {}) {
   const allModes = loadAllModes(DATA_DIR);
   const validMode = allModes.some((m) => m.id === st.mode) ? st.mode : allModes[0].id;
+  const availability = detectProviderAvailability();
+  const providers = serializeProviders(availability);
+  const { provider, model } = resolveProviderAndModel(st.provider, st.model, getDefaultProviderId(availability));
   return {
     ...st,
+    provider: provider.id,
+    model: model.id,
     mode: validMode,
-    models: MODELS,
+    providers,
+    models: provider.models.map((m) => ({ id: m.id, label: m.label, hint: m.hint })),
     modes: serializeModes(allModes),
     modesDir: getModesDir(DATA_DIR),
     ...extra
   };
 }
 function readAppHtml() {
-  const htmlPath = process.env.PROMPT_OPTIMIZER_APP_HTML || path2.join(PLUGIN_ROOT, "dist", "app.html");
-  return fs2.readFileSync(htmlPath, "utf8");
+  const htmlPath = process.env.PROMPT_OPTIMIZER_APP_HTML || path3.join(PLUGIN_ROOT, "dist", "app.html");
+  return fs3.readFileSync(htmlPath, "utf8");
 }
-var server = new Server(
-  { name: "prompt-optimizer-app", version: "1.3.0" },
-  { capabilities: { tools: {}, resources: {} } }
-);
-server.setRequestHandler(ListResourcesRequestSchema, async () => ({
-  resources: [
-    {
-      uri: APP_URI,
-      name: "\u63D0\u793A\u8BCD\u4F18\u5316\u9762\u677F",
-      description: "Antigravity \u539F\u751F\u6A21\u578B\u9A71\u52A8\u7684\u4FA7\u8FB9\u680F\u63D0\u793A\u8BCD\u4F18\u5316\u9762\u677F",
-      mimeType: "text/html;profile=mcp-app",
-      _meta: { ui: { prefersBorder: false } }
-    }
-  ]
-}));
-server.setRequestHandler(ReadResourceRequestSchema, async (req) => {
-  if (req.params.uri !== APP_URI) {
-    throw new Error(`Unknown resource: ${req.params.uri}`);
-  }
-  return {
-    contents: [
-      {
-        uri: APP_URI,
-        mimeType: "text/html;profile=mcp-app",
-        text: readAppHtml(),
-        _meta: { ui: { prefersBorder: false } }
-      }
-    ]
-  };
-});
-server.setRequestHandler(ListToolsRequestSchema, async () => ({
-  tools: [
-    {
-      name: "open_prompt_optimizer",
-      title: "Prompt Optimizer",
-      description: "\u6253\u5F00\u4FA7\u8FB9\u680F\u63D0\u793A\u8BCD\u4F18\u5316\u5668\u9762\u677F\uFF08Prompt Optimizer\uFF09\u3002\u53EF\u5728\u8F93\u5165\u6846\u8D77\u8349\u5927\u767D\u8BDD\u6216\u4F7F\u7528 4 \u53E5\u8BDD\u9700\u6C42\u751F\u6210\u5668\uFF0C\u8C03\u7528 Antigravity \u539F\u751F\u6A21\u578B\u5B9E\u65F6\u6539\u5199\u4E3A\u65E0\u5360\u4F4D\u7B26 Prompt\uFF0C\u652F\u6301\u4E2D/\u82F1\u754C\u9762\u5207\u6362\u3001Diff \u6539\u52A8\u5BF9\u6BD4\u3001\u672C\u5730\u81EA\u5B9A\u4E49 Markdown \u6A21\u677F\u3001\u5148\u53CD\u95EE\u6F84\u6E05\u4E0E\u4E00\u952E\u76F4\u53D1\u5F53\u524D\u5BF9\u8BDD\u3002",
-      inputSchema: {
-        type: "object",
-        properties: {
-          draft: {
-            type: "string",
-            description: "\u53EF\u9009\uFF1A\u9884\u586B\u5165\u9762\u677F\u8349\u7A3F\u6846\u7684\u539F\u59CB\u60F3\u6CD5\u6216\u5F85\u4F18\u5316\u63D0\u793A\u8BCD"
-          },
-          autoRun: {
-            type: "boolean",
-            description: "\u53EF\u9009\uFF1A\u9884\u586B draft \u540E\u662F\u5426\u6253\u5F00\u9762\u677F\u7ACB\u5373\u81EA\u52A8\u4F18\u5316"
-          }
-        },
-        additionalProperties: false
-      },
-      _meta: {
-        ui: { resourceUri: APP_URI },
-        "com.google.antigravity/ui": {
-          entrypoints: [
-            { type: "aux_pane", title: "Prompt Optimizer", hideFloatingComposer: false },
-            { type: "global", title: "Prompt Optimizer" }
-          ]
-        }
-      }
-    },
-    {
-      name: "app_get_state",
-      title: "\u8BFB\u53D6\u4F18\u5316\u5668\u72B6\u6001",
-      description: "\u8BFB\u53D6\u8349\u7A3F\u3001\u4E0A\u6B21\u4F18\u5316\u7ED3\u679C\u3001\u5386\u53F2\u8BB0\u5F55\u4E0E\u81EA\u5B9A\u4E49\u6A21\u5F0F\u5217\u8868\u3002",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      _meta: { ui: { visibility: ["app"] } }
-    },
-    {
-      name: "app_reload_modes",
-      title: "\u5237\u65B0\u81EA\u5B9A\u4E49\u6A21\u5F0F",
-      description: "\u91CD\u65B0\u626B\u63CF\u63D2\u4EF6\u6570\u636E\u76EE\u5F55 modes/*.md \u5E76\u8FD4\u56DE\u6700\u65B0\u6A21\u5F0F\u5217\u8868\u3002",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      _meta: { ui: { visibility: ["app"] } }
-    },
-    {
-      name: "app_save_draft",
-      title: "\u4FDD\u5B58\u8349\u7A3F\u4E0E\u504F\u597D",
-      description: "\u4FDD\u5B58\u5F53\u524D\u8349\u7A3F\u6587\u672C\u30014 \u53E5\u8BDD\u9700\u6C42\u8868\u5355\u8349\u7A3F\u3001\u6A21\u578B\u4E0E\u573A\u666F\u504F\u597D\u3002",
-      inputSchema: {
-        type: "object",
-        properties: {
-          lang: { type: "string", enum: ["zh", "en"] },
-          draft: { type: "string" },
-          optimized: { type: "string" },
-          model: { type: "string" },
-          mode: { type: "string" },
-          fourSentence: {
-            type: "object",
-            properties: {
-              audiencePain: { type: "string" },
-              coreFlow: { type: "string" },
-              exclusions: { type: "string" },
-              acceptance: { type: "string" },
-              antiPitfall: { type: "boolean" }
-            },
-            additionalProperties: false
-          }
-        },
-        additionalProperties: false
-      },
-      _meta: { ui: { visibility: ["app"] } }
-    },
-    {
-      name: "app_clarify_prompt",
-      title: "\u751F\u6210\u53CD\u95EE\u6F84\u6E05\u9009\u62E9\u9898",
-      description: "\u9488\u5BF9\u6A21\u7CCA\u8349\u7A3F\u8C03\u7528 Antigravity \u751F\u6210 2~3 \u4E2A\u53EF\u70B9\u9009\u6F84\u6E05\u95EE\u9898\u3002",
-      inputSchema: {
-        type: "object",
-        properties: {
-          draft: { type: "string" },
-          model: { type: "string" },
-          mode: { type: "string" }
-        },
-        required: ["draft"],
-        additionalProperties: false
-      },
-      _meta: { ui: { visibility: ["app"] } }
-    },
-    {
-      name: "app_optimize_prompt",
-      title: "\u8C03\u7528 Antigravity \u4F18\u5316\u63D0\u793A\u8BCD",
-      description: "\u4F7F\u7528\u9009\u5B9A\u7684 Antigravity \u6A21\u578B\u6539\u5199\u63D0\u793A\u8BCD\uFF08\u652F\u6301\u76F4\u63A5\u4F18\u5316\u3001\u518D\u6253\u78E8\u4E0E\u6F84\u6E05\u540E\u751F\u6210\uFF09\u3002",
-      inputSchema: {
-        type: "object",
-        properties: {
-          draft: { type: "string" },
-          model: { type: "string" },
-          mode: { type: "string" },
-          refineBase: { type: "string" },
-          clarifyAnswers: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                questionId: { type: "string" },
-                question: { type: "string" },
-                selectedIds: { type: "array", items: { type: "string" } },
-                selectedLabels: { type: "array", items: { type: "string" } }
-              },
-              additionalProperties: true
-            }
-          },
-          clarifyExtraNote: { type: "string" }
-        },
-        required: ["draft"],
-        additionalProperties: false
-      },
-      _meta: { ui: { visibility: ["app"] } }
-    },
-    {
-      name: "app_clear_history",
-      title: "\u6E05\u7A7A\u5386\u53F2\u8BB0\u5F55",
-      description: "\u6E05\u7A7A\u4FDD\u5B58\u7684\u63D0\u793A\u8BCD\u4F18\u5316\u5386\u53F2\u3002",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      _meta: { ui: { visibility: ["app"] } }
-    }
-  ]
-}));
-server.setRequestHandler(CallToolRequestSchema, async (req) => {
-  const { name, arguments: args = {} } = req.params;
+async function dispatchTool(name, args = {}) {
   if (name === "open_prompt_optimizer") {
     const st = readState();
     if (typeof args.draft === "string" && args.draft.trim()) {
@@ -15162,7 +15434,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       content: [
         {
           type: "text",
-          text: "\u5DF2\u6253\u5F00\u300C\u63D0\u793A\u8BCD\u4F18\u5316\u300D\u9762\u677F\u3002\u652F\u6301\u5927\u767D\u8BDD\u96F6\u5360\u4F4D\u7B26\u6539\u5199\u3001Diff \u5BF9\u6BD4\u3001\u81EA\u5B9A\u4E49 Markdown \u6A21\u5F0F\u4E0E\u5148\u53CD\u95EE\u6F84\u6E05\u3002"
+          text: "\u5DF2\u6253\u5F00\u300CPrompt Optimizer\u300D\u9762\u677F\u3002\u652F\u6301\u591A\u5F15\u64CE\uFF08agy/wb/dsh\uFF09\u514D Key \u6539\u5199\u30014 \u53E5\u8BDD\u9700\u6C42\u3001Diff \u5BF9\u6BD4\u3001\u81EA\u5B9A\u4E49 Markdown \u6A21\u5F0F\u4E0E\u4E2D\u82F1\u5207\u6362\u3002"
         }
       ],
       structuredContent: payload
@@ -15194,7 +15466,13 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     if (args.lang === "zh" || args.lang === "en") st.lang = args.lang;
     if (typeof args.draft === "string") st.draft = args.draft;
     if (typeof args.optimized === "string") st.optimized = args.optimized;
-    if (typeof args.model === "string" && MODELS.some((m) => m.id === args.model)) st.model = args.model;
+    const { provider, model } = resolveProviderAndModel(
+      typeof args.provider === "string" ? args.provider : st.provider,
+      typeof args.model === "string" ? args.model : st.model,
+      st.provider
+    );
+    st.provider = provider.id;
+    st.model = model.id;
     if (typeof args.mode === "string" && allModes.some((m) => m.id === args.mode)) st.mode = args.mode;
     if (args.fourSentence && typeof args.fourSentence === "object") {
       st.fourSentence = sanitizeFourSentenceDraft(args.fourSentence);
@@ -15214,25 +15492,36 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       };
     }
     const st = readState();
-    const modelId = MODELS.some((m) => m.id === args.model) ? args.model : st.model;
+    const { provider, model } = resolveProviderAndModel(
+      typeof args.provider === "string" ? args.provider : st.provider,
+      typeof args.model === "string" ? args.model : st.model,
+      st.provider
+    );
     const modeObj = getModeById(DATA_DIR, typeof args.mode === "string" ? args.mode : st.mode);
     try {
-      const result = await runAgyClarify({ draft, modelId, modeObj });
+      const result = await runClarify({
+        draft,
+        providerId: provider.id,
+        modelId: model.id,
+        modeObj
+      });
       st.draft = draft;
-      st.model = modelId;
+      st.provider = result.providerId;
+      st.model = result.modelId;
       st.mode = modeObj.id;
       writeState(st);
       return {
         content: [
           {
             type: "text",
-            text: `\u5DF2\u751F\u6210 ${result.questions.length} \u4E2A\u6F84\u6E05\u95EE\u9898\uFF08\u8017\u65F6 ${result.durationSeconds}s\uFF09`
+            text: `\u5DF2\u901A\u8FC7 ${result.providerId}/${result.modelId} \u751F\u6210 ${result.questions.length} \u4E2A\u6F84\u6E05\u95EE\u9898\uFF08\u8017\u65F6 ${result.durationSeconds}s\uFF09`
           }
         ],
         structuredContent: buildPayload(st, {
           clarifyQuestions: result.questions,
           clarifyMeta: {
-            model: modelId,
+            provider: result.providerId,
+            model: result.modelId,
             mode: modeObj.id,
             durationSeconds: result.durationSeconds,
             wallSeconds: result.wallSeconds
@@ -15258,12 +15547,17 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       };
     }
     const st = readState();
-    const modelId = MODELS.some((m) => m.id === args.model) ? args.model : st.model;
+    const { provider, model } = resolveProviderAndModel(
+      typeof args.provider === "string" ? args.provider : st.provider,
+      typeof args.model === "string" ? args.model : st.model,
+      st.provider
+    );
     const modeObj = getModeById(DATA_DIR, typeof args.mode === "string" ? args.mode : st.mode);
     try {
-      const result = await runAgyOptimize({
+      const result = await runOptimize({
         draft,
-        modelId,
+        providerId: provider.id,
+        modelId: model.id,
         modeObj,
         refineBase,
         clarifyAnswers,
@@ -15281,7 +15575,8 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
         optimized: result.optimized,
         diffBase,
         diffBaseLabel,
-        model: modelId,
+        provider: result.providerId,
+        model: result.modelId,
         mode: modeObj.id,
         modeLabel: modeObj.label,
         durationSeconds: result.durationSeconds,
@@ -15290,12 +15585,14 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       };
       const nextState = {
         ...st,
-        model: modelId,
+        provider: result.providerId,
+        model: result.modelId,
         mode: modeObj.id,
         draft: isFourSentence ? st.draft : effectiveDraft,
         optimized: result.optimized,
         lastMeta: {
-          model: modelId,
+          provider: result.providerId,
+          model: result.modelId,
           mode: modeObj.id,
           modeLabel: modeObj.label,
           durationSeconds: result.durationSeconds,
@@ -15310,7 +15607,12 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       };
       writeState(nextState);
       return {
-        content: [{ type: "text", text: `\u5DF2\u4F7F\u7528 ${modelId} \u5B8C\u6210\u63D0\u793A\u8BCD\u4F18\u5316\uFF08\u8017\u65F6 ${result.durationSeconds}s\uFF09` }],
+        content: [
+          {
+            type: "text",
+            text: `\u5DF2\u4F7F\u7528 ${result.providerId}/${result.modelId} \u5B8C\u6210\u63D0\u793A\u8BCD\u4F18\u5316\uFF08\u8017\u65F6 ${result.durationSeconds}s\uFF09`
+          }
+        ],
         structuredContent: buildPayload(nextState)
       };
     } catch (err) {
@@ -15333,8 +15635,184 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     isError: true,
     content: [{ type: "text", text: `\u672A\u77E5\u5DE5\u5177\uFF1A${name}` }]
   };
-});
+}
+function createMcpServer() {
+  const server = new Server(
+    { name: "prompt-optimizer-app", version: VERSION },
+    { capabilities: { tools: {}, resources: {} } }
+  );
+  server.setRequestHandler(ListResourcesRequestSchema, async () => ({
+    resources: [
+      {
+        uri: APP_URI,
+        name: "Prompt Optimizer Panel",
+        description: "Multi-CLI (agy / wb / dsh) sidebar prompt optimizer panel",
+        mimeType: "text/html;profile=mcp-app",
+        _meta: { ui: { prefersBorder: false } }
+      }
+    ]
+  }));
+  server.setRequestHandler(ReadResourceRequestSchema, async (req) => {
+    if (req.params.uri !== APP_URI) {
+      throw new Error(`Unknown resource: ${req.params.uri}`);
+    }
+    return {
+      contents: [
+        {
+          uri: APP_URI,
+          mimeType: "text/html;profile=mcp-app",
+          text: readAppHtml(),
+          _meta: { ui: { prefersBorder: false } }
+        }
+      ]
+    };
+  });
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    tools: [
+      {
+        name: "open_prompt_optimizer",
+        title: "Prompt Optimizer",
+        description: "\u6253\u5F00\u4FA7\u8FB9\u680F\u63D0\u793A\u8BCD\u4F18\u5316\u5668\u9762\u677F\uFF08Prompt Optimizer\uFF09\u3002\u652F\u6301 agy / wb / dsh \u591A\u5F15\u64CE\u514D API Key \u6539\u5199\u4E3A\u65E0\u5360\u4F4D\u7B26 Prompt\uFF0C\u5185\u7F6E 4 \u53E5\u8BDD\u9700\u6C42\u3001Diff \u5BF9\u6BD4\u3001\u81EA\u5B9A\u4E49 Markdown \u6A21\u677F\u3001\u5148\u53CD\u95EE\u6F84\u6E05\u4E0E\u4E2D\u82F1\u5207\u6362\u3002",
+        inputSchema: {
+          type: "object",
+          properties: {
+            draft: { type: "string", description: "\u53EF\u9009\uFF1A\u9884\u586B\u5165\u9762\u677F\u8349\u7A3F\u6846\u7684\u539F\u59CB\u60F3\u6CD5\u6216\u5F85\u4F18\u5316\u63D0\u793A\u8BCD" },
+            autoRun: { type: "boolean", description: "\u53EF\u9009\uFF1A\u9884\u586B draft \u540E\u662F\u5426\u6253\u5F00\u9762\u677F\u7ACB\u5373\u81EA\u52A8\u4F18\u5316" }
+          },
+          additionalProperties: false
+        },
+        _meta: {
+          ui: { resourceUri: APP_URI },
+          "com.google.antigravity/ui": {
+            entrypoints: [
+              { type: "aux_pane", title: "Prompt Optimizer", hideFloatingComposer: false },
+              { type: "global", title: "Prompt Optimizer" }
+            ]
+          }
+        }
+      },
+      {
+        name: "app_get_state",
+        title: "\u8BFB\u53D6\u4F18\u5316\u5668\u72B6\u6001",
+        description: "\u8BFB\u53D6\u8349\u7A3F\u3001\u4E0A\u6B21\u4F18\u5316\u7ED3\u679C\u3001\u5F15\u64CE/\u6A21\u578B\u504F\u597D\u3001\u5386\u53F2\u8BB0\u5F55\u4E0E\u81EA\u5B9A\u4E49\u6A21\u5F0F\u5217\u8868\u3002",
+        inputSchema: { type: "object", properties: {}, additionalProperties: false },
+        _meta: { ui: { visibility: ["app"] } }
+      },
+      {
+        name: "app_reload_modes",
+        title: "\u5237\u65B0\u81EA\u5B9A\u4E49\u6A21\u5F0F",
+        description: "\u91CD\u65B0\u626B\u63CF\u63D2\u4EF6\u6570\u636E\u76EE\u5F55 modes/*.md \u5E76\u8FD4\u56DE\u6700\u65B0\u6A21\u5F0F\u5217\u8868\u3002",
+        inputSchema: { type: "object", properties: {}, additionalProperties: false },
+        _meta: { ui: { visibility: ["app"] } }
+      },
+      {
+        name: "app_save_draft",
+        title: "\u4FDD\u5B58\u8349\u7A3F\u4E0E\u504F\u597D",
+        description: "\u4FDD\u5B58\u5F53\u524D\u8349\u7A3F\u6587\u672C\u30014 \u53E5\u8BDD\u9700\u6C42\u8868\u5355\u8349\u7A3F\u3001\u8BED\u8A00\u3001\u5F15\u64CE\u3001\u6A21\u578B\u4E0E\u573A\u666F\u504F\u597D\u3002",
+        inputSchema: {
+          type: "object",
+          properties: {
+            lang: { type: "string", enum: ["zh", "en"] },
+            provider: { type: "string", enum: ["agy", "wb", "dsh"] },
+            draft: { type: "string" },
+            optimized: { type: "string" },
+            model: { type: "string" },
+            mode: { type: "string" },
+            fourSentence: {
+              type: "object",
+              properties: {
+                audiencePain: { type: "string" },
+                coreFlow: { type: "string" },
+                exclusions: { type: "string" },
+                acceptance: { type: "string" },
+                antiPitfall: { type: "boolean" }
+              },
+              additionalProperties: false
+            }
+          },
+          additionalProperties: false
+        },
+        _meta: { ui: { visibility: ["app"] } }
+      },
+      {
+        name: "app_clarify_prompt",
+        title: "\u751F\u6210\u53CD\u95EE\u6F84\u6E05\u9009\u62E9\u9898",
+        description: "\u9488\u5BF9\u6A21\u7CCA\u8349\u7A3F\u8C03\u7528\u6240\u9009\u5F15\u64CE\uFF08agy/wb/dsh\uFF09\u751F\u6210 2~3 \u4E2A\u53EF\u70B9\u9009\u6F84\u6E05\u95EE\u9898\u3002",
+        inputSchema: {
+          type: "object",
+          properties: {
+            draft: { type: "string" },
+            provider: { type: "string", enum: ["agy", "wb", "dsh"] },
+            model: { type: "string" },
+            mode: { type: "string" }
+          },
+          required: ["draft"],
+          additionalProperties: false
+        },
+        _meta: { ui: { visibility: ["app"] } }
+      },
+      {
+        name: "app_optimize_prompt",
+        title: "\u4F18\u5316\u63D0\u793A\u8BCD",
+        description: "\u4F7F\u7528\u6240\u9009\u5F15\u64CE\uFF08agy/wb/dsh\uFF09\u4E0E\u6A21\u578B\u6539\u5199\u63D0\u793A\u8BCD\uFF08\u652F\u6301\u76F4\u63A5\u4F18\u5316\u3001\u518D\u6253\u78E8\u4E0E\u6F84\u6E05\u540E\u751F\u6210\uFF09\u3002",
+        inputSchema: {
+          type: "object",
+          properties: {
+            draft: { type: "string" },
+            provider: { type: "string", enum: ["agy", "wb", "dsh"] },
+            model: { type: "string" },
+            mode: { type: "string" },
+            refineBase: { type: "string" },
+            clarifyAnswers: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  questionId: { type: "string" },
+                  question: { type: "string" },
+                  selectedIds: { type: "array", items: { type: "string" } },
+                  selectedLabels: { type: "array", items: { type: "string" } }
+                },
+                additionalProperties: true
+              }
+            },
+            clarifyExtraNote: { type: "string" }
+          },
+          required: ["draft"],
+          additionalProperties: false
+        },
+        _meta: { ui: { visibility: ["app"] } }
+      },
+      {
+        name: "app_clear_history",
+        title: "\u6E05\u7A7A\u5386\u53F2\u8BB0\u5F55",
+        description: "\u6E05\u7A7A\u4FDD\u5B58\u7684\u63D0\u793A\u8BCD\u4F18\u5316\u5386\u53F2\u3002",
+        inputSchema: { type: "object", properties: {}, additionalProperties: false },
+        _meta: { ui: { visibility: ["app"] } }
+      }
+    ]
+  }));
+  server.setRequestHandler(CallToolRequestSchema, async (req) => {
+    const { name, arguments: args = {} } = req.params;
+    return dispatchTool(name, args);
+  });
+  return server;
+}
 async function main() {
+  if (CLI.webMode) {
+    const availability = detectProviderAvailability();
+    const { url } = await startLocalWebServer({
+      readAppHtml,
+      dispatchTool,
+      port: CLI.port,
+      version: VERSION
+    });
+    const availText = Object.entries(availability).map(([k, ok]) => `${k}:${ok ? "ok" : "missing"}`).join(", ");
+    console.log(`[agy-prompt v${VERSION}] Local Web UI running at ${url}`);
+    console.log(`[agy-prompt] Detected CLI providers: ${availText}`);
+    return;
+  }
+  const server = createMcpServer();
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }
