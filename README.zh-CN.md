@@ -4,10 +4,10 @@
   <a href="README.md">English</a> | <strong>简体中文</strong>
 </p>
 
-> Works with **every AI Agent** (Antigravity, WorkBuddy `wb`, GPT/Codex, Claude Code, Cursor, Gemini CLI, DeepSeek Harness `dsh`, Qwen, Kimi, Trae, OpenCode & more via `acpx`) — **No API key, zero placeholders, Diff view & 4-Sentence Spec builder**.
+> Works with **every AI Agent** — **Antigravity (`agy`)**, **ChatGPT / Codex**, **Claude Code**, Cursor, GitHub Copilot, Gemini CLI, Trae, Qwen Code, Kimi CLI, WorkBuddy (`wb`), DeepSeek Harness (`dsh`), OpenCode, Devin, Goose & more via `acpx`. **No API key, zero placeholders, Diff view & 4-Sentence Spec builder.**
 
 **所有 AI Agent 通用的零 API Key 提示词优化器**：
-- **不挑 Agent**：底层原生支持 **Antigravity (`agy`)**、**WorkBuddy (`wb`)**、**DeepSeek Harness (`dsh`)**，并通过 **通用 `acpx` 引擎入口** 一键直连 **Claude Code、OpenAI Codex / GPT、Gemini CLI、Cursor、Copilot、Qwen Code、Kimi CLI、OpenCode、Trae、Goose、Devin** 等 20+ 主流 Agent；产出的零占位符成品 Prompt 可直接用于任何 AI 客户端。
+- **不挑 Agent**：底层支持 **Antigravity (`agy`)**、**ChatGPT / OpenAI Codex**、**Claude Code**，并通过通用 `acpx` 与原生 CLI 适配器覆盖 **Cursor、GitHub Copilot、Gemini CLI、Trae、Qwen Code、Kimi CLI、WorkBuddy (`wb`，含免费 `hy4flash-free`)、DeepSeek Harness (`dsh`)、OpenCode、Devin、Goose** 等 20+ 主流 Agent；产出的零占位符成品 Prompt 可直接用于任意 AI 客户端。
 - **双形态运行**：在 Antigravity 中是**原生侧边栏 MCP App**（预览、微调、一键直发当前对话）；在其他任意 Agent 或无 Antigravity 的电脑上，执行 `npm run web` 即可在浏览器打开**完全一致的本地可视化面板**。
 
 ## 界面预览
@@ -28,7 +28,7 @@
 
 | 对比维度 | 通用重型网页版 Prompt Optimizer | 社区常见纯 MCP 改写插件 | **agy-prompt（本项目）** |
 | :--- | :--- | :--- | :--- |
-| **API Key 与费用** | 必须自行申请、充值并配置第三方 API Key | 大多仍需配 OpenRouter / OpenAI Key | **零 API Key**：直接复用你本机已登录的任意 Agent CLI（`agy` / `wb` 免费 `hy4flash-free` / `dsh` / `acpx` 20+ Agent），临时会话自动清理 |
+| **API Key 与费用** | 必须自行申请、充值并配置第三方 API Key | 大多仍需配 OpenRouter / OpenAI Key | **零 API Key**：直接复用你本机已登录的任意 Agent CLI（Antigravity `agy` / ChatGPT Codex / Claude Code / Cursor / Copilot / Gemini CLI / WorkBuddy 免费 `hy4flash-free` / dsh 等），临时会话自动清理 |
 | **适用范围** | 独立网页，与日常 Coding Agent 割裂 | 绑定单个 IDE 且无界面预览 | **所有 Agent 通用**：Antigravity 原生侧边栏一键直发 + 任意客户端/终端一条 `npm run web` 启动同款可视化面板 |
 | **输出能不能直接发** | 常见 `[请在此粘贴内容]` `{变量}` 模板占位符，改完还要手动填空 | 无自动化占位符校验 | **零占位符铁律 + 代码自动质检**：缺信息时自动转成“先向用户确认”，绝不留填空占位符 |
 | **防改偏 & 防返工** | 改完只给一段新文本，看不出改了什么 | 黑盒改写，难审核 | **词元级红绿 Diff 对比** + **「4 句话需求 + 懒人防翻车（先提 5 问再写代码）」** + **一句话反问澄清选择题** |
@@ -54,9 +54,9 @@ git clone https://github.com/jasper888vv/agy-prompt.git ~/.gemini/config/plugins
 
 然后重启或重载 Antigravity，在右侧边栏点 `+` 选择 **「提示词优化」**，或直接对话说“打开提示词优化侧边栏面板”。
 
-### 方式二：在任意 Agent（WorkBuddy / Claude Code / Codex / Cursor / Gemini CLI / dsh 等）独立使用
+### 方式二：在任意 Agent（ChatGPT/Codex、Claude Code、Cursor、Copilot、Gemini CLI、WorkBuddy、dsh 等）独立使用
 
-不需要安装 Antigravity。只要本机已安装 Node.js >= 20，以及 `codebuddy`（WorkBuddy）、`dsh` 或 `acpx`（支持 Claude Code、Codex、Gemini CLI、Cursor、Copilot、Qwen、Kimi、Trae、OpenCode 等 20+ Agent）中的任意一个，即可启动本地回环 Web 面板（仅监听 `127.0.0.1`）：
+不需要安装 Antigravity。只要本机已安装 Node.js >= 20，以及 `acpx`（支持 ChatGPT/Codex、Claude Code、Cursor、GitHub Copilot、Gemini CLI、Trae、Qwen、Kimi、OpenCode、Devin、Goose 等 20+ Agent）或 `codebuddy`（WorkBuddy）/`dsh` 中的任意一个，即可启动本地回环 Web 面板（仅监听 `127.0.0.1`）：
 
 ```bash
 git clone https://github.com/jasper888vv/agy-prompt.git
@@ -65,11 +65,11 @@ cd agy-prompt
 # 默认启动（自动检测本机可用 CLI：agy -> wb -> acpx -> dsh）
 npm run web
 
+# 指定默认使用通用 acpx 引擎（顶部下拉可选 Codex/ChatGPT、Claude Code、Cursor、Copilot、Gemini CLI 等任意 Agent）
+npm run web:acpx
+
 # 指定默认使用 WorkBuddy (wb) 引擎（默认免费 hy4flash-free）
 npm run web:wb
-
-# 指定默认使用通用 acpx 引擎（顶部下拉可选 Claude Code / Codex / Gemini / Cursor / Qwen 等任意 Agent）
-npm run web:acpx
 ```
 
 启动后在浏览器打开终端输出的地址（默认 `http://127.0.0.1:4321`），在顶部下拉框切换任意引擎与 Agent，改完点 **复制** 即可贴回任意对话。

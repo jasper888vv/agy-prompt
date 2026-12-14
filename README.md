@@ -4,9 +4,9 @@
   <strong>English</strong> | <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-> A sidebar-native MCP App & standalone local Web prompt optimizer that works with **every AI Agent** — Antigravity (`agy`), WorkBuddy (`wb`), GPT/Codex, Claude Code, Cursor, Gemini CLI, DeepSeek Harness (`dsh`), Qwen, Kimi, Trae, OpenCode & 20+ agents via `acpx`. **No API key. Zero placeholders. Live Diff. Built-in 4-Sentence Spec + Anti-Pitfall Guard.**
+> A sidebar-native MCP App & standalone local Web prompt optimizer that works with **every AI Agent** — **Antigravity (`agy`)**, **ChatGPT / Codex**, **Claude Code**, Cursor, GitHub Copilot, Gemini CLI, Trae, Qwen Code, Kimi CLI, WorkBuddy (`wb`), DeepSeek Harness (`dsh`), OpenCode, Devin, Goose & more via `acpx`. **No API key. Zero placeholders. Live Diff. Built-in 4-Sentence Spec + Anti-Pitfall Guard.**
 
-- **Works with Every AI Agent**: Natively drives **Antigravity (`agy`)**, **WorkBuddy / CodeBuddy (`wb`, including free `hy4flash-free`)**, **DeepSeek Harness (`dsh`)**, and **20+ ACP agents via universal `acpx`** (Claude Code, OpenAI Codex, Gemini CLI, Cursor, Copilot, Qwen, Kimi, OpenCode, Trae, Goose, Devin). Ready-to-send prompts copy cleanly into ChatGPT, Claude, Gemini, or any chat UI.
+- **Works with Every AI Agent**: Ready-to-send prompts work seamlessly with **Antigravity**, **ChatGPT**, **Claude**, and any chat UI; under the hood, it drives **Antigravity (`agy`)**, **ChatGPT / OpenAI Codex**, **Claude Code**, Cursor, GitHub Copilot, Gemini CLI, Trae, Qwen Code, Kimi CLI, WorkBuddy (`wb`, including free `hy4flash-free`), DeepSeek Harness (`dsh`), OpenCode, Devin, and Goose via native CLI adapters & universal `acpx`.
 - **Two Frictionless Modes**: Runs as a **native Antigravity sidebar MCP App** (preview, edit, one-click Send to Chat), or launch **`npm run web`** on any machine—**no Antigravity required**—to open the exact same visual UI locally at `http://127.0.0.1:4321`.
 
 ## Screenshots
@@ -28,7 +28,7 @@ Most prompt optimizers fall into two buckets: **heavy standalone web wrappers** 
 | Dimension | Generic Web Prompt Optimizers | Headless MCP Prompt Plugins | **`agy-prompt` (This Project)** |
 | :--- | :--- | :--- | :--- |
 | **API Keys & Cost** | Must obtain, fund, and configure third-party API keys | Usually still require OpenRouter / OpenAI keys | **Zero API Key**: Reuses your already signed-in local CLI (`agy`, `wb` free `hy4flash-free`, `dsh`, or any `acpx` agent) with automatic temporary session cleanup |
-| **Agent Compatibility** | Detached browser tab, copy-paste workflow | Tied to one IDE, no visual UI | **Universal**: Native Antigravity sidebar MCP App (one-click Send to Chat) + standalone `npm run web` local UI for WorkBuddy, GPT/Codex, Claude Code, Cursor, dsh & any client |
+| **Agent Compatibility** | Detached browser tab, copy-paste workflow | Tied to one IDE, no visual UI | **Universal**: Native Antigravity sidebar MCP App (one-click Send to Chat) + standalone `npm run web` local UI for ChatGPT/Codex, Claude Code, Cursor, Copilot, Gemini CLI, Trae, WorkBuddy, dsh & any client |
 | **Ready-to-Send Quality** | Often injects `[insert code]` / `{variable}` placeholders | No automated placeholder guard | **Zero-Placeholder Rule + Automated Regex Check**: Missing details become explicit "ask me first" instructions—never broken fill-in-the-blank templates |
 | **Trust & Anti-Rework** | Returns a new wall of text with no change visibility | Black-box rewrite | **Live Red/Green Diff View** + **"4-Sentence Spec" Builder with Anti-Pitfall Guard (ask 5 critical questions before coding)** + **Clarify-First Multiple-Choice Mode** |
 | **Privacy & Extensibility** | Cloud accounts or proprietary template stores | Hardcoded prompts in code/JSON | **100% Local-First** (loopback `127.0.0.1` only, zero cloud accounts); drop any `.md` file into `modes/` to add custom styles; instant **EN / 中文** UI toggle |
@@ -53,9 +53,9 @@ git clone https://github.com/jasper888vv/agy-prompt.git ~/.gemini/config/plugins
 
 Restart or reload Antigravity, click **`+`** in the right sidebar, and pick **Prompt Optimizer** (or **提示词优化**). Click **`EN`** in the top bar for English UI.
 
-### Option 2: Standalone Local Web UI for WorkBuddy (`wb`), Claude Code, Codex, Cursor, `dsh`, or Any Agent
+### Option 2: Standalone Local Web UI for ChatGPT/Codex, Claude Code, Cursor, Copilot, Gemini CLI, WorkBuddy (`wb`) & Any Agent
 
-**No Antigravity installation required.** As long as you have Node.js >= 20 and any local CLI (`codebuddy`, `dsh`, or `acpx` with Claude Code / Codex / Gemini CLI / Cursor / Qwen / Kimi / OpenCode / Trae):
+**No Antigravity installation required.** As long as you have Node.js >= 20 and any local CLI (`acpx` with ChatGPT/Codex, Claude Code, Cursor, GitHub Copilot, Gemini CLI, Trae, Qwen, Kimi, OpenCode, Devin, Goose, or native `codebuddy` / `dsh`):
 
 ```bash
 git clone https://github.com/jasper888vv/agy-prompt.git
@@ -64,11 +64,11 @@ cd agy-prompt
 # Auto-detects available local CLI (agy -> wb -> acpx -> dsh)
 npm run web
 
+# Default to universal acpx backend (pick Codex/ChatGPT, Claude Code, Cursor, Copilot, Gemini CLI, etc. in UI)
+npm run web:acpx
+
 # Default to WorkBuddy / CodeBuddy (uses free hy4flash-free by default)
 npm run web:wb
-
-# Default to universal acpx backend (pick Claude, Codex, Gemini, Cursor, Qwen, etc. in UI)
-npm run web:acpx
 ```
 
 Open `http://127.0.0.1:4321` in your browser, switch engines/models in the top bar, and click **Copy** to paste into any AI agent or chat interface.

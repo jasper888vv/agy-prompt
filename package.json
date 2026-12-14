@@ -1,7 +1,7 @@
 {
   "name": "prompt-optimizer-app",
   "version": "1.5.0",
-  "description": "所有 AI Agent 通用的零 API Key 提示词优化器（Antigravity 原生侧边栏 MCP App + 独立本地 Web 模式）：支持 agy / WorkBuddy (wb) / dsh 及通用 acpx（通吃 Claude Code、Codex、Gemini CLI、Cursor、Qwen 等 20+ Agent），零占位符自动质检、Diff 对比、4 句话需求防翻车、自定义 Markdown 模板与中英一键切换",
+  "description": "所有 AI Agent 通用的零 API Key 提示词优化器（Antigravity 原生侧边栏 MCP App + 独立本地 Web 模式）：支持 Antigravity / ChatGPT(Codex) / Claude Code / Cursor / Copilot / Gemini CLI / Trae / Qwen / Kimi / WorkBuddy / dsh 等 20+ Agent，零占位符自动质检、Diff 对比、4 句话需求防翻车、自定义 Markdown 模板与中英一键切换",
   "type": "module",
   "license": "MIT",
   "repository": {
