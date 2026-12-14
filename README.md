@@ -4,6 +4,16 @@
 
 **Antigravity 原生侧边栏 MCP App**：把大白话想法改写成清晰、零占位符、可以直接发送的成品提示词。支持 **中 / EN 界面一键切换**、零 API Key、零占位符、带 Diff 对比、一键直发当前对话。
 
+## 界面预览
+
+### 1. 大白话改写 + Diff 对比高亮 + 零占位符质检
+
+![Diff 对比高亮与零占位符质检](assets/screenshot-diff.png)
+
+### 2. 「4 句话需求」结构化生成器 + 懒人防翻车开关
+
+![4 句话需求结构化生成器](assets/screenshot-spec.png)
+
 ## 为什么做这个工具
 
 市面上的 Prompt Optimizer 大多是独立的重型网页：要先申请模型 API Key，改写完还要手动复制、再切回对话粘贴。本工具换个思路，直接长在 Antigravity 的侧边栏里，调用宿主自带的模型，改完即发。
@@ -34,8 +44,6 @@ git clone https://github.com/Jasper888vv/agy-prompt.git ~/.gemini/config/plugins
 ```
 
 然后重启或重载 Antigravity，在右侧边栏点 `+` 选择 **「Prompt Optimizer」**，或直接对话说“打开提示词优化侧边栏面板”。
-
-<!-- 后续可在此处补充侧边栏实机截图 -->
 
 ### 方式二：源码修改与本地构建（面向开发者）
 
@@ -143,7 +151,9 @@ prompt-optimizer-app/
 ├── LICENSE                 # MIT 开源协议
 ├── .gitignore              # Git 忽略规则
 ├── assets/
-│   └── logo.svg
+│   ├── logo.svg
+│   ├── screenshot-diff.png # Diff 对比高亮实机截图
+│   └── screenshot-spec.png # 4 句话需求模式实机截图
 ├── examples/
 │   └── modes/             # 自定义模式示例模板
 │       ├── bug-triage.md
