@@ -1,8 +1,10 @@
-# agy-prompt · Multi-CLI Prompt Optimizer
+# agy-prompt · Universal Zero-Key Prompt Optimizer for All AI Agents
 
-> A sidebar-native & local Web prompt optimizer for Antigravity, WorkBuddy (`wb`), and DeepSeek Harness (`dsh`) — no API key, no placeholders.
+> Works with **every AI Agent** (Antigravity, WorkBuddy `wb`, DeepSeek Harness `dsh`, Claude Code, Codex, Gemini CLI, Cursor, Qwen, Kimi, Trae, OpenCode & more via `acpx`) — **No API key, zero placeholders, Diff view & 4-Sentence Spec builder**.
 
-**多端零 API Key 提示词优化器**：既可作为 **Antigravity 原生侧边栏 MCP App** 一键直发对话，也可以通过 **`--web` 本地网页模式** 在 **WorkBuddy (`wb`) / DeepSeek Harness (`dsh`) / 任意客户端** 中独立运行（不依赖 Antigravity）。支持 **中 / EN 一键切换**、零占位符质检、Diff 对比、自定义 Markdown 模板、一句话反问澄清与「4 句话需求」生成器。
+**所有 AI Agent 通用的零 API Key 提示词优化器**：
+- **不挑 Agent**：底层原生支持 **Antigravity (`agy`)**、**WorkBuddy (`wb`)**、**DeepSeek Harness (`dsh`)**，并通过 **通用 `acpx` 引擎入口** 一键直连 **Claude Code、OpenAI Codex、Gemini CLI、Cursor、Copilot、Qwen Code、Kimi CLI、OpenCode、Trae、Goose、Devin** 等 20+ 主流 Agent；产出的零占位符成品 Prompt 可直接用于任何 AI 客户端。
+- **双形态运行**：在 Antigravity 中是**原生侧边栏 MCP App**（预览、微调、一键直发当前对话）；在其他任意 Agent 或无 Antigravity 的电脑上，执行 `npm run web` 即可在浏览器打开**完全一致的本地可视化面板**。
 
 ## 界面预览
 
@@ -14,16 +16,19 @@
 
 ![4 句话需求结构化生成器](assets/screenshot-spec.png)
 
-## 为什么做这个工具
+## 我们和别人的工具到底有什么区别？
 
-市面上的 Prompt Optimizer 大多是独立的重型网页：要先申请模型 API Key，改写完还要手动复制、再切回对话粘贴。本工具换个思路，直接长在 Antigravity 的侧边栏里，调用宿主自带的模型，改完即发。
+市面上常见的提示词优化器大多分成两类：一类是**重型独立网页版**（必须自己申请/填写第三方 API Key、经常吐出一堆 `[在此粘贴你的代码]` 占位符）；另一类是**无界面的纯命令行 MCP 插件**（改完直接塞给模型，看不到改了哪也无法手动微调）。
 
-| 对比项 | 通用重型网页版 Prompt Optimizer | 本工具 |
-| --- | --- | --- |
-| 模型接入 | 自行申请并填写模型 API Key | **免配 API Key**：直接复用本机已有 CLI 引擎（Antigravity `agy` / WorkBuddy `wb` 免费 `hy4flash-free` 与 `glm-5.4` 等 / DeepSeek Harness `dsh`），自动清理临时会话 |
-| 使用位置 | 独立网页，结果需要复制后粘贴回对话 | **双形态运行**：在 Antigravity 内嵌入侧边栏一键直发；在 WorkBuddy / `dsh` / 任意端用 `--web` 本地回环服务打开同款界面 |
-| 输出质量 | 常见“请在此粘贴内容”式模板占位符 | **零占位符铁律**，并由代码自动质检，发现疑似占位符立即提示核对 |
-| 数据与账号 | 多需注册登录或接入第三方服务 | **本地优先**：草稿与历史只保存在本机，无需云端账号 |
+`agy-prompt` 走的是第三条路——**零 Key 复用你本机已有的任意 Agent + 可视化防返工工作流**：
+
+| 对比维度 | 通用重型网页版 Prompt Optimizer | 社区常见纯 MCP 改写插件 | **agy-prompt（本项目）** |
+| :--- | :--- | :--- | :--- |
+| **API Key 与费用** | 必须自行申请、充值并配置第三方 API Key | 大多仍需配 OpenRouter / OpenAI Key | **零 API Key**：直接复用你本机已登录的任意 Agent CLI（`agy` / `wb` 免费 `hy4flash-free` / `dsh` / `acpx` 20+ Agent），临时会话自动清理 |
+| **适用范围** | 独立网页，与日常 Coding Agent 割裂 | 绑定单个 IDE 且无界面预览 | **所有 Agent 通用**：Antigravity 原生侧边栏一键直发 + 任意客户端/终端一条 `npm run web` 启动同款可视化面板 |
+| **输出能不能直接发** | 常见 `[请在此粘贴内容]` `{变量}` 模板占位符，改完还要手动填空 | 无自动化占位符校验 | **零占位符铁律 + 代码自动质检**：缺信息时自动转成“先向用户确认”，绝不留填空占位符 |
+| **防改偏 & 防返工** | 改完只给一段新文本，看不出改了什么 | 黑盒改写，难审核 | **词元级红绿 Diff 对比** + **「4 句话需求 + 懒人防翻车（先提 5 问再写代码）」** + **一句话反问澄清选择题** |
+| **隐私与扩展性** | 多需注册账号或模板存云端 | 模板写死在代码或 JSON 里 | **100% 本地优先**（仅监听 `127.0.0.1`，无云端账号）；往 `modes/` 丢一个 `.md` 文件即刻新增自定义风格，支持 **中 / EN 一键切换** |
 
 ## 快速安装
 
@@ -45,22 +50,25 @@ git clone https://github.com/Jasper888vv/agy-prompt.git ~/.gemini/config/plugins
 
 然后重启或重载 Antigravity，在右侧边栏点 `+` 选择 **「Prompt Optimizer」**，或直接对话说“打开提示词优化侧边栏面板”。
 
-### 方式二：在 WorkBuddy (`wb`) / DeepSeek Harness (`dsh`) / 任意端独立使用（不依赖 Antigravity）
+### 方式二：在任意 Agent（WorkBuddy / Claude Code / Codex / Cursor / Gemini CLI / dsh 等）独立使用
 
-不需要安装 Antigravity，只要本机已安装 Node.js >= 20 以及 `codebuddy`（WorkBuddy）或 `dsh` 任意一个 CLI，即可启动本地回环 Web 面板（仅监听 `127.0.0.1`）：
+不需要安装 Antigravity。只要本机已安装 Node.js >= 20，以及 `codebuddy`（WorkBuddy）、`dsh` 或 `acpx`（支持 Claude Code、Codex、Gemini CLI、Cursor、Copilot、Qwen、Kimi、Trae、OpenCode 等 20+ Agent）中的任意一个，即可启动本地回环 Web 面板（仅监听 `127.0.0.1`）：
 
 ```bash
 git clone https://github.com/Jasper888vv/agy-prompt.git
 cd agy-prompt
 
-# 默认启动（若本机无 agy 仅有 wb，自动选中 WorkBuddy 与免费 hy4flash-free）
+# 默认启动（自动检测本机可用 CLI：agy -> wb -> acpx -> dsh）
 npm run web
 
-# 或显式指定默认使用 WorkBuddy (wb) 引擎
+# 指定默认使用 WorkBuddy (wb) 引擎（默认免费 hy4flash-free）
 npm run web:wb
+
+# 指定默认使用通用 acpx 引擎（顶部下拉可选 Claude Code / Codex / Gemini / Cursor / Qwen 等任意 Agent）
+npm run web:acpx
 ```
 
-启动后在浏览器打开终端输出的地址（默认 `http://127.0.0.1:4321`），即可使用全部功能（4 句话需求、Diff 对比、自定义 `modes/*.md`、反问澄清、中英切换），改完点 **复制** 贴回 WorkBuddy、dsh 或任意对话即可。
+启动后在浏览器打开终端输出的地址（默认 `http://127.0.0.1:4321`），在顶部下拉框切换任意引擎与 Agent，改完点 **复制** 即可贴回任意对话。
 
 ### 方式三：源码修改与本地构建（面向开发者）
 

@@ -14783,6 +14783,26 @@ var PROVIDERS = [
     models: [
       { id: "default", label: "DSH Default", hint: "\u4F7F\u7528\u672C\u673A dsh \u9ED8\u8BA4\u914D\u7F6E" }
     ]
+  },
+  {
+    id: "acpx",
+    label: "ACPX Universal (Any Agent)",
+    shortLabel: "acpx",
+    models: [
+      { id: "claude", label: "Claude Code", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
+      { id: "codex", label: "OpenAI Codex", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
+      { id: "gemini", label: "Gemini CLI", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
+      { id: "cursor", label: "Cursor Agent", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
+      { id: "copilot", label: "GitHub Copilot", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
+      { id: "qwen", label: "Qwen Code", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
+      { id: "kimi", label: "Kimi CLI", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
+      { id: "opencode", label: "OpenCode", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
+      { id: "trae", label: "Trae CLI", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
+      { id: "goose", label: "Goose", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
+      { id: "devin", label: "Devin", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
+      { id: "wb", label: "WorkBuddy (wb)", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
+      { id: "deepseek-harness", label: "DeepSeek Harness", hint: "\u7ECF\u7531 acpx \u8C03\u7528" }
+    ]
   }
 ];
 function findInPath(names) {
@@ -14834,21 +14854,30 @@ function resolveDshBin() {
   return findInPath(names);
 }
 function detectProviderAvailability() {
+  const hasAcpx = Boolean(resolveAcpxBin());
   return {
     agy: Boolean(resolveAgyBin()),
     wb: Boolean(resolveCodebuddyBin()),
-    dsh: Boolean(resolveDshBin() && resolveAcpxBin())
+    dsh: Boolean(resolveDshBin() && hasAcpx),
+    acpx: hasAcpx
   };
 }
 function getDefaultProviderId(availability = detectProviderAvailability()) {
   if (availability.agy) return "agy";
   if (availability.wb) return "wb";
+  if (availability.acpx) return "acpx";
   if (availability.dsh) return "dsh";
   return "agy";
 }
+var SAFE_ACPX_AGENT_RE = /^[a-z0-9][a-z0-9._-]{0,40}$/i;
 function resolveProviderAndModel(providerId, modelId, fallbackProviderId = "agy") {
   const provider = PROVIDERS.find((p) => p.id === providerId) || PROVIDERS.find((p) => p.id === fallbackProviderId) || PROVIDERS[0];
-  const model = provider.models.find((m) => m.id === modelId) || provider.models[0];
+  let model = provider.models.find((m) => m.id === modelId);
+  if (!model && provider.id === "acpx" && typeof modelId === "string" && SAFE_ACPX_AGENT_RE.test(modelId.trim())) {
+    const customId = modelId.trim();
+    model = { id: customId, label: customId, hint: "\u81EA\u5B9A\u4E49 ACP Agent" };
+  }
+  if (!model) model = provider.models[0];
   return { provider, model };
 }
 function serializeProviders(availability = detectProviderAvailability()) {
@@ -15090,6 +15119,28 @@ async function invokeProviderModel({ providerId, modelId, promptText, workDir })
       modelId: model.id
     };
   }
+  if (provider.id === "acpx") {
+    const acpxBin = resolveAcpxBin();
+    if (!acpxBin) {
+      throw new Error("\u672A\u68C0\u6D4B\u5230 acpx CLI\uFF0C\u8BF7\u5148\u6267\u884C npm i -g acpx \u5E76\u786E\u8BA4\u76EE\u6807 Agent \u5DF2\u767B\u5F55\u3002");
+    }
+    const agentName = model.id;
+    const args = ["--format", "quiet", "--deny-all", "--timeout", "120", agentName, "exec"];
+    const { stdout } = await runWithStdin(acpxBin, args, {
+      cwd: workDir,
+      stdinText: promptText,
+      timeoutMs: 125e3
+    });
+    const wallSec = Number(((Date.now() - startedAt) / 1e3).toFixed(1));
+    return {
+      response: String(stdout || "").trim(),
+      durationSeconds: wallSec,
+      wallSeconds: wallSec,
+      usage: null,
+      providerId: provider.id,
+      modelId: agentName
+    };
+  }
   throw new Error(`\u4E0D\u652F\u6301\u7684\u5F15\u64CE\uFF1A${providerId}`);
 }
 
@@ -15204,7 +15255,7 @@ function startLocalWebServer({
 }
 
 // src/server.mjs
-var VERSION = "1.4.0";
+var VERSION = "1.5.0";
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path3.dirname(__filename);
 var PLUGIN_ROOT = path3.resolve(__dirname, "..");
@@ -15672,7 +15723,7 @@ function createMcpServer() {
       {
         name: "open_prompt_optimizer",
         title: "Prompt Optimizer",
-        description: "\u6253\u5F00\u4FA7\u8FB9\u680F\u63D0\u793A\u8BCD\u4F18\u5316\u5668\u9762\u677F\uFF08Prompt Optimizer\uFF09\u3002\u652F\u6301 agy / wb / dsh \u591A\u5F15\u64CE\u514D API Key \u6539\u5199\u4E3A\u65E0\u5360\u4F4D\u7B26 Prompt\uFF0C\u5185\u7F6E 4 \u53E5\u8BDD\u9700\u6C42\u3001Diff \u5BF9\u6BD4\u3001\u81EA\u5B9A\u4E49 Markdown \u6A21\u677F\u3001\u5148\u53CD\u95EE\u6F84\u6E05\u4E0E\u4E2D\u82F1\u5207\u6362\u3002",
+        description: "\u6253\u5F00\u4FA7\u8FB9\u680F\u63D0\u793A\u8BCD\u4F18\u5316\u5668\u9762\u677F\uFF08Prompt Optimizer\uFF09\u3002\u652F\u6301 agy / wb / dsh \u4EE5\u53CA\u901A\u7528 acpx\uFF08\u901A\u5403 Claude Code / Codex / Gemini CLI / Cursor / Qwen / Kimi \u7B49 20+ \u4E3B\u6D41 Agent\uFF09\uFF0C\u514D API Key \u6539\u5199\u4E3A\u96F6\u5360\u4F4D\u7B26 Prompt\uFF0C\u5185\u7F6E 4 \u53E5\u8BDD\u9700\u6C42\u3001Diff \u5BF9\u6BD4\u3001\u81EA\u5B9A\u4E49 Markdown \u6A21\u677F\u3001\u5148\u53CD\u95EE\u6F84\u6E05\u4E0E\u4E2D\u82F1\u5207\u6362\u3002",
         inputSchema: {
           type: "object",
           properties: {
@@ -15713,7 +15764,7 @@ function createMcpServer() {
           type: "object",
           properties: {
             lang: { type: "string", enum: ["zh", "en"] },
-            provider: { type: "string", enum: ["agy", "wb", "dsh"] },
+            provider: { type: "string", enum: ["agy", "wb", "dsh", "acpx"] },
             draft: { type: "string" },
             optimized: { type: "string" },
             model: { type: "string" },
@@ -15742,7 +15793,7 @@ function createMcpServer() {
           type: "object",
           properties: {
             draft: { type: "string" },
-            provider: { type: "string", enum: ["agy", "wb", "dsh"] },
+            provider: { type: "string", enum: ["agy", "wb", "dsh", "acpx"] },
             model: { type: "string" },
             mode: { type: "string" }
           },
@@ -15759,7 +15810,7 @@ function createMcpServer() {
           type: "object",
           properties: {
             draft: { type: "string" },
-            provider: { type: "string", enum: ["agy", "wb", "dsh"] },
+            provider: { type: "string", enum: ["agy", "wb", "dsh", "acpx"] },
             model: { type: "string" },
             mode: { type: "string" },
             refineBase: { type: "string" },

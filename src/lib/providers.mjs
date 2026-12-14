@@ -39,6 +39,26 @@ export const PROVIDERS = [
       { id: "default", label: "DSH Default", hint: "使用本机 dsh 默认配置" },
     ],
   },
+  {
+    id: "acpx",
+    label: "ACPX Universal (Any Agent)",
+    shortLabel: "acpx",
+    models: [
+      { id: "claude", label: "Claude Code", hint: "经由 acpx 调用" },
+      { id: "codex", label: "OpenAI Codex", hint: "经由 acpx 调用" },
+      { id: "gemini", label: "Gemini CLI", hint: "经由 acpx 调用" },
+      { id: "cursor", label: "Cursor Agent", hint: "经由 acpx 调用" },
+      { id: "copilot", label: "GitHub Copilot", hint: "经由 acpx 调用" },
+      { id: "qwen", label: "Qwen Code", hint: "经由 acpx 调用" },
+      { id: "kimi", label: "Kimi CLI", hint: "经由 acpx 调用" },
+      { id: "opencode", label: "OpenCode", hint: "经由 acpx 调用" },
+      { id: "trae", label: "Trae CLI", hint: "经由 acpx 调用" },
+      { id: "goose", label: "Goose", hint: "经由 acpx 调用" },
+      { id: "devin", label: "Devin", hint: "经由 acpx 调用" },
+      { id: "wb", label: "WorkBuddy (wb)", hint: "经由 acpx 调用" },
+      { id: "deepseek-harness", label: "DeepSeek Harness", hint: "经由 acpx 调用" },
+    ],
+  },
 ];
 
 function findInPath(names) {
@@ -99,10 +119,12 @@ export function resolveDshBin() {
 }
 
 export function detectProviderAvailability() {
+  const hasAcpx = Boolean(resolveAcpxBin());
   return {
     agy: Boolean(resolveAgyBin()),
     wb: Boolean(resolveCodebuddyBin()),
-    dsh: Boolean(resolveDshBin() && resolveAcpxBin()),
+    dsh: Boolean(resolveDshBin() && hasAcpx),
+    acpx: hasAcpx,
   };
 }
 
@@ -113,16 +135,24 @@ export function getProviderById(providerId) {
 export function getDefaultProviderId(availability = detectProviderAvailability()) {
   if (availability.agy) return "agy";
   if (availability.wb) return "wb";
+  if (availability.acpx) return "acpx";
   if (availability.dsh) return "dsh";
   return "agy";
 }
+
+const SAFE_ACPX_AGENT_RE = /^[a-z0-9][a-z0-9._-]{0,40}$/i;
 
 export function resolveProviderAndModel(providerId, modelId, fallbackProviderId = "agy") {
   const provider =
     PROVIDERS.find((p) => p.id === providerId) ||
     PROVIDERS.find((p) => p.id === fallbackProviderId) ||
     PROVIDERS[0];
-  const model = provider.models.find((m) => m.id === modelId) || provider.models[0];
+  let model = provider.models.find((m) => m.id === modelId);
+  if (!model && provider.id === "acpx" && typeof modelId === "string" && SAFE_ACPX_AGENT_RE.test(modelId.trim())) {
+    const customId = modelId.trim();
+    model = { id: customId, label: customId, hint: "自定义 ACP Agent" };
+  }
+  if (!model) model = provider.models[0];
   return { provider, model };
 }
 
@@ -400,6 +430,29 @@ export async function invokeProviderModel({ providerId, modelId, promptText, wor
       usage: null,
       providerId: provider.id,
       modelId: model.id,
+    };
+  }
+
+  if (provider.id === "acpx") {
+    const acpxBin = resolveAcpxBin();
+    if (!acpxBin) {
+      throw new Error("未检测到 acpx CLI，请先执行 npm i -g acpx 并确认目标 Agent 已登录。");
+    }
+    const agentName = model.id;
+    const args = ["--format", "quiet", "--deny-all", "--timeout", "120", agentName, "exec"];
+    const { stdout } = await runWithStdin(acpxBin, args, {
+      cwd: workDir,
+      stdinText: promptText,
+      timeoutMs: 125000,
+    });
+    const wallSec = Number(((Date.now() - startedAt) / 1000).toFixed(1));
+    return {
+      response: String(stdout || "").trim(),
+      durationSeconds: wallSec,
+      wallSeconds: wallSec,
+      usage: null,
+      providerId: provider.id,
+      modelId: agentName,
     };
   }
 

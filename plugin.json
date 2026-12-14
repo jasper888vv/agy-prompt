@@ -1,8 +1,8 @@
 {
   "name": "prompt-optimizer-app",
   "displayName": "Prompt Optimizer",
-  "version": "1.4.0",
-  "description": "多端零 Key 提示词优化器（Antigravity 原生侧边栏 MCP App + 本地 Web 模式）：支持 agy / WorkBuddy (wb) / DeepSeek Harness (dsh) 多引擎与中英一键切换，把大白话改写为零占位符成品 Prompt，内置「4 句话需求」、Diff 对比、本地 modes/*.md 模板与一句话反问澄清。",
+  "version": "1.5.0",
+  "description": "所有 AI Agent 通用的零 API Key 提示词优化器（Antigravity 原生侧边栏 MCP App + 独立本地 Web 模式）：支持 agy / WorkBuddy (wb) / dsh 与通用 acpx（通吃 Claude Code / Codex / Gemini CLI / Cursor / Qwen 等 20+ Agent），内置零占位符质检、Diff 对比、4 句话需求防翻车、自定义 Markdown 模板与中英一键切换。",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "打开提示词优化侧边栏面板",

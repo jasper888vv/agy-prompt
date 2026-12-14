@@ -10,21 +10,22 @@ import {
 } from "../src/lib/providers.mjs";
 import { startLocalWebServer } from "../src/lib/web-host.mjs";
 
-test("PROVIDERS 包含 agy、wb、dsh 三引擎且各自具备默认模型", () => {
+test("PROVIDERS 包含 agy、wb、dsh、acpx 四引擎且各自具备默认模型", () => {
   const ids = PROVIDERS.map((p) => p.id);
-  assert.deepEqual(ids, ["agy", "wb", "dsh"]);
+  assert.deepEqual(ids, ["agy", "wb", "dsh", "acpx"]);
   for (const p of PROVIDERS) {
     assert.ok(p.models.length >= 1, `引擎 ${p.id} 缺少模型列表`);
   }
 });
 
-test("getDefaultProviderId 在无 agy 仅有 wb 的机器上自动选择 wb", () => {
-  assert.equal(getDefaultProviderId({ agy: false, wb: true, dsh: false }), "wb");
-  assert.equal(getDefaultProviderId({ agy: false, wb: false, dsh: true }), "dsh");
-  assert.equal(getDefaultProviderId({ agy: true, wb: true, dsh: true }), "agy");
+test("getDefaultProviderId 按 agy -> wb -> acpx -> dsh 顺序自动回退", () => {
+  assert.equal(getDefaultProviderId({ agy: false, wb: true, acpx: false, dsh: false }), "wb");
+  assert.equal(getDefaultProviderId({ agy: false, wb: false, acpx: true, dsh: false }), "acpx");
+  assert.equal(getDefaultProviderId({ agy: false, wb: false, acpx: false, dsh: true }), "dsh");
+  assert.equal(getDefaultProviderId({ agy: true, wb: true, acpx: true, dsh: true }), "agy");
 });
 
-test("resolveProviderAndModel 自动校正不匹配的引擎与模型", () => {
+test("resolveProviderAndModel 支持 acpx 预设与安全自定义 Agent，拒绝非法字符", () => {
   const r1 = resolveProviderAndModel("wb", "glm-5.4");
   assert.equal(r1.provider.id, "wb");
   assert.equal(r1.model.id, "glm-5.4");
@@ -36,6 +37,18 @@ test("resolveProviderAndModel 自动校正不匹配的引擎与模型", () => {
   const r3 = resolveProviderAndModel("unknown", "nope", "wb");
   assert.equal(r3.provider.id, "wb");
   assert.equal(r3.model.id, "hy4flash-free");
+
+  const r4 = resolveProviderAndModel("acpx", "claude");
+  assert.equal(r4.provider.id, "acpx");
+  assert.equal(r4.model.id, "claude");
+
+  const r5 = resolveProviderAndModel("acpx", "my-custom-agent");
+  assert.equal(r5.provider.id, "acpx");
+  assert.equal(r5.model.id, "my-custom-agent");
+
+  const r6 = resolveProviderAndModel("acpx", "bad;whoami");
+  assert.equal(r6.provider.id, "acpx");
+  assert.equal(r6.model.id, "claude");
 });
 
 test("serializeProviders 输出包含可用状态与模型列表", () => {

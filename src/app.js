@@ -28,7 +28,7 @@ import {
   t,
 } from "./ui/i18n.js";
 
-const app = new App({ name: "Prompt Optimizer", version: "1.4.0" }, {});
+const app = new App({ name: "Prompt Optimizer", version: "1.5.0" }, {});
 
 function cloneFourSentenceRaw(raw) {
   const base = createEmptyFourSentenceState();

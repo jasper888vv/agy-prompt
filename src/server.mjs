@@ -29,7 +29,7 @@ import {
 } from "./lib/providers.mjs";
 import { startLocalWebServer } from "./lib/web-host.mjs";
 
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
@@ -549,7 +549,7 @@ function createMcpServer() {
         name: "open_prompt_optimizer",
         title: "Prompt Optimizer",
         description:
-          "打开侧边栏提示词优化器面板（Prompt Optimizer）。支持 agy / wb / dsh 多引擎免 API Key 改写为无占位符 Prompt，内置 4 句话需求、Diff 对比、自定义 Markdown 模板、先反问澄清与中英切换。",
+          "打开侧边栏提示词优化器面板（Prompt Optimizer）。支持 agy / wb / dsh 以及通用 acpx（通吃 Claude Code / Codex / Gemini CLI / Cursor / Qwen / Kimi 等 20+ 主流 Agent），免 API Key 改写为零占位符 Prompt，内置 4 句话需求、Diff 对比、自定义 Markdown 模板、先反问澄清与中英切换。",
         inputSchema: {
           type: "object",
           properties: {
@@ -590,7 +590,7 @@ function createMcpServer() {
           type: "object",
           properties: {
             lang: { type: "string", enum: ["zh", "en"] },
-            provider: { type: "string", enum: ["agy", "wb", "dsh"] },
+            provider: { type: "string", enum: ["agy", "wb", "dsh", "acpx"] },
             draft: { type: "string" },
             optimized: { type: "string" },
             model: { type: "string" },
@@ -619,7 +619,7 @@ function createMcpServer() {
           type: "object",
           properties: {
             draft: { type: "string" },
-            provider: { type: "string", enum: ["agy", "wb", "dsh"] },
+            provider: { type: "string", enum: ["agy", "wb", "dsh", "acpx"] },
             model: { type: "string" },
             mode: { type: "string" },
           },
@@ -636,7 +636,7 @@ function createMcpServer() {
           type: "object",
           properties: {
             draft: { type: "string" },
-            provider: { type: "string", enum: ["agy", "wb", "dsh"] },
+            provider: { type: "string", enum: ["agy", "wb", "dsh", "acpx"] },
             model: { type: "string" },
             mode: { type: "string" },
             refineBase: { type: "string" },
