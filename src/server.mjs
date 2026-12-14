@@ -547,7 +547,7 @@ function createMcpServer() {
     tools: [
       {
         name: "open_prompt_optimizer",
-        title: "Prompt Optimizer",
+        title: "提示词优化",
         description:
           "打开侧边栏提示词优化器面板（Prompt Optimizer）。支持 agy / wb / dsh 以及通用 acpx（通吃 Claude Code / Codex / Gemini CLI / Cursor / Qwen / Kimi 等 20+ 主流 Agent），免 API Key 改写为零占位符 Prompt，内置 4 句话需求、Diff 对比、自定义 Markdown 模板、先反问澄清与中英切换。",
         inputSchema: {
@@ -562,8 +562,8 @@ function createMcpServer() {
           ui: { resourceUri: APP_URI },
           "com.google.antigravity/ui": {
             entrypoints: [
-              { type: "aux_pane", title: "Prompt Optimizer", hideFloatingComposer: false },
-              { type: "global", title: "Prompt Optimizer" },
+              { type: "aux_pane", title: "提示词优化", hideFloatingComposer: false },
+              { type: "global", title: "提示词优化" },
             ],
           },
         },

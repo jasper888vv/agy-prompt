@@ -14778,7 +14778,7 @@ var PROVIDERS = [
   },
   {
     id: "dsh",
-    label: "DeepSeek Harness (dsh)",
+    label: "DeepSeek (dsh)",
     shortLabel: "dsh",
     models: [
       { id: "default", label: "DSH Default", hint: "\u4F7F\u7528\u672C\u673A dsh \u9ED8\u8BA4\u914D\u7F6E" }
@@ -14786,7 +14786,7 @@ var PROVIDERS = [
   },
   {
     id: "acpx",
-    label: "ACPX Universal (Any Agent)",
+    label: "ACPX (Any Agent)",
     shortLabel: "acpx",
     models: [
       { id: "claude", label: "Claude Code", hint: "\u7ECF\u7531 acpx \u8C03\u7528" },
@@ -15722,7 +15722,7 @@ function createMcpServer() {
     tools: [
       {
         name: "open_prompt_optimizer",
-        title: "Prompt Optimizer",
+        title: "\u63D0\u793A\u8BCD\u4F18\u5316",
         description: "\u6253\u5F00\u4FA7\u8FB9\u680F\u63D0\u793A\u8BCD\u4F18\u5316\u5668\u9762\u677F\uFF08Prompt Optimizer\uFF09\u3002\u652F\u6301 agy / wb / dsh \u4EE5\u53CA\u901A\u7528 acpx\uFF08\u901A\u5403 Claude Code / Codex / Gemini CLI / Cursor / Qwen / Kimi \u7B49 20+ \u4E3B\u6D41 Agent\uFF09\uFF0C\u514D API Key \u6539\u5199\u4E3A\u96F6\u5360\u4F4D\u7B26 Prompt\uFF0C\u5185\u7F6E 4 \u53E5\u8BDD\u9700\u6C42\u3001Diff \u5BF9\u6BD4\u3001\u81EA\u5B9A\u4E49 Markdown \u6A21\u677F\u3001\u5148\u53CD\u95EE\u6F84\u6E05\u4E0E\u4E2D\u82F1\u5207\u6362\u3002",
         inputSchema: {
           type: "object",
@@ -15736,8 +15736,8 @@ function createMcpServer() {
           ui: { resourceUri: APP_URI },
           "com.google.antigravity/ui": {
             entrypoints: [
-              { type: "aux_pane", title: "Prompt Optimizer", hideFloatingComposer: false },
-              { type: "global", title: "Prompt Optimizer" }
+              { type: "aux_pane", title: "\u63D0\u793A\u8BCD\u4F18\u5316", hideFloatingComposer: false },
+              { type: "global", title: "\u63D0\u793A\u8BCD\u4F18\u5316" }
             ]
           }
         }

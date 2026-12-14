@@ -33,7 +33,7 @@ export const PROVIDERS = [
   },
   {
     id: "dsh",
-    label: "DeepSeek Harness (dsh)",
+    label: "DeepSeek (dsh)",
     shortLabel: "dsh",
     models: [
       { id: "default", label: "DSH Default", hint: "使用本机 dsh 默认配置" },
@@ -41,7 +41,7 @@ export const PROVIDERS = [
   },
   {
     id: "acpx",
-    label: "ACPX Universal (Any Agent)",
+    label: "ACPX (Any Agent)",
     shortLabel: "acpx",
     models: [
       { id: "claude", label: "Claude Code", hint: "经由 acpx 调用" },
